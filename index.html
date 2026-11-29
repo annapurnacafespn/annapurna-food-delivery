@@ -3,119 +3,325 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Annapurna Cafe | Online Food Ordering</title>
+<title>Annapurna Cafe | Order Food Online</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{
+ --red:#e23744;
+ --dark:#202020;
+ --muted:#777;
+ --bg:#f8f8f8;
+ --white:#fff;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f7f7f7;color:#282828;font-family:Arial,sans-serif}
-header{background:white;padding:15px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px #ddd;position:sticky;top:0;z-index:5}
-.logo{font-size:23px;font-weight:bold;color:#e23744}
-button{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:bold}
-.red{background:#e23744;color:white}
-.container{max-width:1100px;margin:auto;padding:15px}
-.hero{background:linear-gradient(120deg,#ffe6a5,#fff3df);padding:28px;border-radius:15px;margin:15px 0}
-.hero h1{color:#a91d2b;margin:0 0 10px}
-input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:8px;margin:7px 0;font-size:15px}
-.categories{display:flex;gap:10px;overflow:auto;padding:12px 0}
-.categories button{background:white;border:1px solid #ddd;white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
-.card{background:white;padding:15px;border-radius:12px;box-shadow:0 2px 8px #ddd}
-.food-icon{font-size:48px;text-align:center;background:#fff4e5;padding:18px;border-radius:10px}
-.price{font-size:19px;font-weight:bold;color:#e23744}
-.cart{background:white;padding:18px;border-radius:12px;margin-top:22px}
-.cartrow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:10px 0;gap:8px}
-.small{font-size:13px;color:#777}
+body{
+ margin:0;background:var(--bg);color:var(--dark);
+ font-family:Arial,sans-serif;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+header{
+ background:white;position:sticky;top:0;z-index:20;
+ box-shadow:0 2px 12px #00000012;
+}
+.nav{
+ max-width:1200px;margin:auto;padding:14px 18px;
+ display:flex;align-items:center;justify-content:space-between;
+ gap:15px;
+}
+.logo{font-size:24px;font-weight:900;color:var(--red)}
+.logo span{color:#333}
+.navright{display:flex;align-items:center;gap:12px}
+.cartbutton{
+ background:var(--red);color:white;border:0;
+ border-radius:9px;padding:12px 18px;font-weight:bold;
+}
+.container{max-width:1200px;margin:auto;padding:20px}
+.hero{
+ background:linear-gradient(110deg,#fff0e8,#ffe0d6);
+ border-radius:20px;padding:38px 30px;margin:18px 0 25px;
+}
+.hero h1{font-size:34px;margin:0 0 12px;color:#333}
+.hero p{color:#666;margin:0 0 22px}
+.searchbox{
+ background:white;border:1px solid #eee;border-radius:12px;
+ display:flex;align-items:center;padding:0 15px;
+ max-width:700px;
+}
+.searchbox input{
+ border:0;outline:0;width:100%;padding:16px;
+ background:transparent;
+}
+.sectiontitle{font-size:23px;margin:25px 0 15px}
+.categories{
+ display:flex;gap:14px;overflow-x:auto;padding:5px 0 18px;
+}
+.cat{
+ min-width:100px;background:white;border:1px solid #eee;
+ border-radius:14px;padding:13px 12px;text-align:center;
+ font-weight:bold;color:#444;
+}
+.cat .emoji{font-size:29px;display:block;margin-bottom:7px}
+.cat.active{border:2px solid var(--red);color:var(--red)}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:18px;
+}
+.foodcard{
+ background:white;border-radius:15px;overflow:hidden;
+ box-shadow:0 3px 15px #0000000b;
+ transition:.2s;
+}
+.foodcard:hover{transform:translateY(-3px)}
+.foodimage{
+ height:175px;background:linear-gradient(135deg,#fff0df,#ffe0d2);
+ display:flex;align-items:center;justify-content:center;
+ font-size:65px;overflow:hidden;
+}
+.foodimage img{width:100%;height:100%;object-fit:cover}
+.foodinfo{padding:15px}
+.foodinfo h3{font-size:17px;margin:0 0 8px}
+.foodinfo p{font-size:13px;color:#888;margin:0 0 12px}
+.foodbottom{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:8px;
+}
+.price{font-size:19px;font-weight:800}
+.addbutton{
+ background:white;color:var(--red);border:1px solid var(--red);
+ border-radius:8px;padding:9px 17px;font-weight:bold;
+}
+.addbutton:hover{background:var(--red);color:white}
+.cartsection{
+ background:white;border-radius:16px;padding:22px;
+ margin:30px 0;box-shadow:0 3px 15px #00000008;
+}
+.cartrow{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:10px;padding:13px 0;border-bottom:1px solid #eee;
+}
+.qty button{
+ background:#fff0f0;color:var(--red);border:0;
+ border-radius:6px;padding:7px 11px;font-weight:bold;
+}
+.checkout{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px;
+ margin-top:15px;
+}
+.field{
+ width:100%;padding:14px;border:1px solid #ddd;
+ border-radius:9px;outline:none;margin:6px 0;
+}
+.full{grid-column:1/-1}
+.primary{
+ background:var(--red);color:white;border:0;
+ padding:14px 20px;border-radius:9px;font-weight:bold;
+}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+.totalrow{
+ display:flex;justify-content:space-between;
+ font-size:20px;font-weight:bold;margin-top:18px;
+}
+.deliverynote{color:#777;font-size:13px}
+footer{
+ background:#252525;color:white;text-align:center;
+ padding:30px 15px;margin-top:35px;
+}
+footer a{color:white}
+.floating{
+ position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
+ z-index:15;background:var(--red);color:white;
+ border:0;border-radius:40px;padding:15px 25px;
+ font-weight:bold;box-shadow:0 5px 20px #0003;
+ display:none;
+}
 #adminPanel{display:none}
-.status{padding:5px 9px;border-radius:5px;background:#fff0c9}
+.admincard{
+ background:white;border-radius:12px;padding:18px;
+ margin:15px 0;
+}
+.orderitem{border-top:1px solid #eee;padding:9px 0}
+.statusselect{padding:10px;border:1px solid #ddd;border-radius:8px}
+.empty{text-align:center;padding:35px;color:#888}
+#message{margin-top:12px;font-weight:bold}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .container{padding:13px}
+ .nav{padding:12px}
+ .logo{font-size:19px}
+ .hero{padding:25px 18px}
+ .hero h1{font-size:25px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .foodimage{height:125px;font-size:49px}
+ .foodinfo{padding:11px}
+ .foodinfo h3{font-size:15px}
+ .price{font-size:17px}
+ .addbutton{padding:8px 12px}
+ .checkout{grid-template-columns:1fr}
+ .full{grid-column:auto}
+ .floating{display:block}
+}
 </style>
 </head>
 <body>
+
 <header>
- <div class="logo">🍽️ ANNAPURNA CAFE</div>
- <button class="red" onclick="showCart()">🛒 Cart (<span id="count">0</span>)</button>
+ <div class="nav">
+  <div class="logo">🍽️ ANNAPURNA <span>CAFE</span></div>
+  <div class="navright">
+   <button class="cartbutton" onclick="goCart()">
+    🛒 Cart <span id="cartCount">0</span>
+   </button>
+  </div>
+ </div>
 </header>
 
-<main id="customerPanel" class="container">
- <section class="hero">
-  <h1>स्वादिष्ट खाना, आपके दरवाजे पर!</h1>
-  <p>Fresh Food • Great Mood ❤️</p>
-  <input id="search" placeholder="खाना खोजें..." oninput="renderMenu()">
- </section>
+<main id="customerPanel">
+ <div class="container">
 
- <div class="categories" id="categories">
-  <button onclick="setCategory('All')">सभी</button>
-  <button onclick="setCategory('Snacks')">Snacks</button>
-  <button onclick="setCategory('Sandwich')">Sandwich</button>
-  <button onclick="setCategory('Drinks')">Drinks</button>
-  <button onclick="setCategory('Fast Food')">Fast Food</button>
+  <section class="hero">
+   <h1>Delicious Food, Delivered Fresh!</h1>
+   <p>Fresh Food • Great Mood ❤️</p>
+   <div class="searchbox">
+    🔍 <input id="search" placeholder="Search for food..." oninput="renderMenu()">
+   </div>
+  </section>
+
+  <h2 class="sectiontitle">What's on your mind?</h2>
+  <div class="categories">
+   <button class="cat active" onclick="setCategory('All',this)">
+    <span class="emoji">🍽️</span>All
+   </button>
+   <button class="cat" onclick="setCategory('Snacks',this)">
+    <span class="emoji">🍟</span>Snacks
+   </button>
+   <button class="cat" onclick="setCategory('Sandwich',this)">
+    <span class="emoji">🥪</span>Sandwich
+   </button>
+   <button class="cat" onclick="setCategory('Drinks',this)">
+    <span class="emoji">🥤</span>Drinks
+   </button>
+   <button class="cat" onclick="setCategory('Fast Food',this)">
+    <span class="emoji">🍔</span>Fast Food
+   </button>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <h2 class="sectiontitle">Explore Our Menu</h2>
+   <span id="itemCount" style="color:#888;font-size:13px"></span>
+  </div>
+
+  <div id="menu" class="grid">
+   <div class="empty">Loading delicious food...</div>
+  </div>
+
+  <section class="cartsection" id="cartSection">
+   <h2>🛒 Your Cart</h2>
+   <div id="cartItems" class="empty">Your cart is empty</div>
+
+   <div class="totalrow">
+    <span>Total Amount</span>
+    <span>₹<span id="total">0</span></span>
+   </div>
+
+   <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
+
+   <h3>Delivery Information</h3>
+   <div class="checkout">
+    <input class="field" id="customerName" placeholder="Your Full Name">
+    <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
+    <textarea class="field full" id="address" rows="3" placeholder="Complete Delivery Address"></textarea>
+    <button class="primary full" id="orderButton" onclick="placeOrder()">
+     PLACE ORDER
+    </button>
+   </div>
+   <div id="message"></div>
+  </section>
  </div>
-
- <h2>हमारा मेन्यू</h2>
- <div id="menu" class="grid">मेन्यू लोड हो रहा है...</div>
-
- <section class="cart" id="cartSection">
-  <h2>🛒 आपका Cart</h2>
-  <div id="cartItems">Cart खाली है</div>
-  <h3>कुल राशि: ₹<span id="total">0</span></h3>
-  <h2>Delivery Details</h2>
-  <input id="customerName" placeholder="आपका नाम">
-  <input id="phone" type="tel" placeholder="मोबाइल नंबर">
-  <textarea id="address" placeholder="पूरा Delivery Address"></textarea>
-  <button class="red" style="width:100%" onclick="placeOrder()">ऑर्डर बुक करें</button>
-  <p class="small">ऑर्डर भेजने से पहले अपना पता और मोबाइल नंबर जाँच लें।</p>
-  <div id="message"></div>
- </section>
 </main>
+
+<button class="floating" onclick="goCart()">
+ 🛒 View Cart • ₹<span id="floatingTotal">0</span>
+</button>
 
 <section id="adminPanel" class="container">
  <h2>🔐 Annapurna Cafe Admin</h2>
- <div id="loginBox" class="card">
+
+ <div id="loginBox" class="admincard">
   <h3>Admin Login</h3>
-  <input id="adminEmail" type="email" placeholder="Admin Email">
-  <input id="adminPassword" type="password" placeholder="Password">
-  <button class="red" onclick="adminLogin()">Login</button>
+  <input class="field" id="adminEmail" type="email" placeholder="Admin Email">
+  <input class="field" id="adminPassword" type="password" placeholder="Password">
+  <button class="primary" onclick="adminLogin()">Login</button>
   <p id="loginMessage"></p>
  </div>
+
  <div id="dashboard" style="display:none">
-  <button onclick="loadOrders()">Refresh Orders</button>
-  <button onclick="adminLogout()">Logout</button>
+  <h3>Orders Dashboard</h3>
+  <button class="primary" onclick="loadOrders()">Refresh Orders</button>
+  <button class="primary" onclick="adminLogout()">Logout</button>
   <div id="orders"></div>
  </div>
 </section>
+
+<footer>
+ <h2>ANNAPURNA CAFE</h2>
+ <p>Fresh Food • Great Mood ❤️</p>
+ <p>Online Food Ordering</p>
+ <a href="#admin">Admin Login</a>
+</footer>
 
 <script>
 const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-const whatsapp="916393039484";
+const WHATSAPP="916393039484";
 
 let products=[];
 let cart=[];
 let category="All";
 
-const icons={
- "Veg Maggi":"🍜","Roast Sandwich":"🥪",
- "Raw Sandwich":"🥪","Sandwich Pizza":"🍕",
- "Chai":"☕","Bun Makkhan":"🍞",
- "Cold Coffee":"🥤","Mosambi Juice":"🍹",
- "Anar Juice":"🍷","Nimbu Pani":"🍋",
- "Jal Jeera":"🥤","Burger":"🍔",
- "Pani Puri":"🥗","Cheese Burger":"🍔",
- "Cheese Sandwich":"🥪","Water":"💧",
+const foodIcons={
+ "Veg Maggi":"🍜",
+ "Roast Sandwich":"🥪",
+ "Raw Sandwich":"🥪",
+ "Sandwich Pizza":"🍕",
+ "Chai":"☕",
+ "Band Makkhan":"🍞",
+ "Cold Coffee":"🥤",
+ "Mosambi Juice":"🍹",
+ "Anar Juice":"🍹",
+ "Nimbu Pani":"🍋",
+ "Jal Jeera":"🥤",
+ "Burger":"🍔",
+ "Pani Puri":"🥗",
+ "Cheese Burger":"🍔",
+ "Cheese Sandwich":"🥪",
+ "Water":"💧",
  "Dhai Chatni Puri Chat":"🥗"
 };
 
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
 async function loadMenu(){
+ const box=document.getElementById("menu");
  const {data,error}=await db.from("menu_items")
- .select("*").eq("is_available",true).order("id");
+ .select("id,name,price,image_url,is_available,category")
+ .eq("is_available",true)
+ .order("id");
 
  if(error){
-  document.getElementById("menu").innerHTML=
-  "मेन्यू लोड नहीं हुआ। कृपया बाद में प्रयास करें।";
-  console.error(error);
+  box.innerHTML='<div class="empty">Menu load नहीं हुआ। Database permission जाँचें।<br>'+safe(error.message)+'</div>';
   return;
  }
+
  products=data||[];
  renderMenu();
 }
@@ -123,68 +329,85 @@ async function loadMenu(){
 function renderMenu(){
  const search=document.getElementById("search").value.toLowerCase();
  const list=products.filter(p=>
-  (category==="All" || p.category===category) &&
+  (category==="All"||p.category===category)&&
   p.name.toLowerCase().includes(search)
  );
- document.getElementById("menu").innerHTML=list.map(p=>`
- <div class="card">
-  <div class="food-icon">${icons[p.name]||"🍽️"}</div>
-  <h3>${safe(p.name)}</h3>
-  <div class="price">₹${p.price}</div>
-  <button class="red" onclick="addCart(${p.id})">Add +</button>
- </div>`).join("")||"इस श्रेणी में कोई आइटम उपलब्ध नहीं है।";
+
+ document.getElementById("itemCount").textContent=list.length+" items";
+
+ document.getElementById("menu").innerHTML=list.map(p=>{
+  const image=String(p.image_url||"");
+  const imageHTML=image.startsWith("https://")
+   ? `<img src="${safe(image)}" alt="${safe(p.name)}" onerror="this.parentElement.innerHTML='🍽️'">`
+   : (foodIcons[p.name]||"🍽️");
+
+  return `
+   <article class="foodcard">
+    <div class="foodimage">${imageHTML}</div>
+    <div class="foodinfo">
+     <h3>${safe(p.name)}</h3>
+     <p>Fresh & Delicious</p>
+     <div class="foodbottom">
+      <span class="price">₹${Number(p.price)}</span>
+      <button class="addbutton" onclick="addCart(${Number(p.id)})">ADD +</button>
+     </div>
+    </div>
+   </article>`;
+ }).join("")||'<div class="empty">No food items found.</div>';
 }
 
-function safe(s){
- return String(s).replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",
- '"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-function setCategory(c){
- category=c;
+function setCategory(value,button){
+ category=value;
+ document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));
+ button.classList.add("active");
  renderMenu();
 }
 
 function addCart(id){
- const p=products.find(x=>x.id===id);
+ const p=products.find(x=>Number(x.id)===Number(id));
  if(!p)return;
- const item=cart.find(x=>x.id===id);
- if(item)item.quantity++;
- else cart.push({id:p.id,name:p.name,price:Number(p.price),quantity:1});
+ const old=cart.find(x=>x.id===id);
+ if(old)old.quantity++;
+ else cart.push({
+  id:p.id,name:p.name,
+  price:Number(p.price),quantity:1
+ });
  updateCart();
 }
 
-function changeQty(id,change){
+function changeQty(id,amount){
  const item=cart.find(x=>x.id===id);
  if(!item)return;
- item.quantity+=change;
+ item.quantity+=amount;
  if(item.quantity<=0)cart=cart.filter(x=>x.id!==id);
  updateCart();
 }
 
 function updateCart(){
  let total=0,count=0;
- document.getElementById("cartItems").innerHTML=
- cart.map(x=>{
+ const box=document.getElementById("cartItems");
+
+ box.innerHTML=cart.map(x=>{
   total+=x.price*x.quantity;
   count+=x.quantity;
-  return `<div class="cartrow">
-   <span>${safe(x.name)}<br>₹${x.price}</span>
-   <span>
-   <button onclick="changeQty(${x.id},-1)">−</button>
-   ${x.quantity}
-   <button onclick="changeQty(${x.id},1)">+</button>
-   </span>
-   <b>₹${x.price*x.quantity}</b>
-  </div>`;
- }).join("")||"Cart खाली है";
+  return `
+   <div class="cartrow">
+    <div><b>${safe(x.name)}</b><br>₹${x.price}</div>
+    <div class="qty">
+     <button onclick="changeQty(${x.id},-1)">−</button>
+     <b style="padding:8px">${x.quantity}</b>
+     <button onclick="changeQty(${x.id},1)">+</button>
+    </div>
+    <b>₹${x.price*x.quantity}</b>
+   </div>`;
+ }).join("")||"Your cart is empty";
+
  document.getElementById("total").textContent=total;
- document.getElementById("count").textContent=count;
+ document.getElementById("cartCount").textContent=count;
+ document.getElementById("floatingTotal").textContent=total;
 }
 
-function showCart(){
+function goCart(){
  document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});
 }
 
@@ -192,22 +415,30 @@ async function placeOrder(){
  const name=document.getElementById("customerName").value.trim();
  const phone=document.getElementById("phone").value.trim();
  const address=document.getElementById("address").value.trim();
- const msg=document.getElementById("message");
+ const message=document.getElementById("message");
+ const button=document.getElementById("orderButton");
 
  if(!name||!phone||!address){
-  msg.textContent="कृपया सभी जानकारी भरें।";
-  return;
- }
- if(!/^[6-9]\d{9}$/.test(phone)){
-  msg.textContent="सही 10 अंकों का मोबाइल नंबर डालें।";
-  return;
- }
- if(!cart.length){
-  msg.textContent="आपका Cart खाली है।";
+  message.textContent="कृपया नाम, मोबाइल और पता भरें।";
+  message.style.color="red";
   return;
  }
 
- msg.textContent="ऑर्डर भेजा जा रहा है...";
+ if(!/^[6-9]\d{9}$/.test(phone)){
+  message.textContent="कृपया सही 10 अंकों का मोबाइल नंबर भरें।";
+  message.style.color="red";
+  return;
+ }
+
+ if(cart.length===0){
+  message.textContent="आपका Cart खाली है।";
+  message.style.color="red";
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="PLEASE WAIT...";
+ message.textContent="आपका ऑर्डर भेजा जा रहा है...";
 
  const items=cart.map(x=>({
   menu_item_id:x.id,
@@ -221,68 +452,108 @@ async function placeOrder(){
   p_items:items
  });
 
+ button.disabled=false;
+ button.textContent="PLACE ORDER";
+
  if(error){
-  msg.textContent="ऑर्डर नहीं हुआ: "+error.message;
+  message.textContent="Order Error: "+error.message;
+  message.style.color="red";
   return;
  }
 
  const orderId=data.order_id;
  const total=data.total;
- const text=`नया ऑर्डर #${orderId}%0Aनाम: ${encodeURIComponent(name)}%0Aफोन: ${phone}%0Aपता: ${encodeURIComponent(address)}%0Aकुल: ₹${total}`;
- msg.innerHTML=`<h3 style="color:green">ऑर्डर सफल! आपका Order ID: #${orderId}</h3>
- <p>कुल राशि: ₹${total}</p>
- <button class="red" onclick="window.open('https://wa.me/${whatsapp}?text=${text}','_blank')">WhatsApp पर ऑर्डर भेजें</button>`;
+
+ const orderText=
+ `New Annapurna Cafe Order #${orderId}\n`+
+ `Name: ${name}\nPhone: ${phone}\nAddress: ${address}\n`+
+ cart.map(x=>`${x.name} x ${x.quantity}`).join("\n")+
+ `\nTotal: Rs. ${total}`;
+
+ message.style.color="green";
+ message.innerHTML=`
+ <h3>🎉 Order Successfully Placed!</h3>
+ <p>Your Order ID: #${orderId}</p>
+ <p>Total Amount: ₹${total}</p>
+ <button class="primary" onclick="sendWhatsApp('${encodeURIComponent(orderText)}')">
+ Send Order on WhatsApp
+ </button>`;
+
  cart=[];
  updateCart();
 }
 
+function sendWhatsApp(text){
+ window.open("https://wa.me/"+WHATSAPP+"?text="+text,"_blank");
+}
+
 function showAdmin(){
  document.getElementById("customerPanel").style.display="none";
+ document.querySelector(".floating").style.display="none";
  document.getElementById("adminPanel").style.display="block";
 }
 
 async function adminLogin(){
  const email=document.getElementById("adminEmail").value.trim();
  const password=document.getElementById("adminPassword").value;
- const m=document.getElementById("loginMessage");
+ const msg=document.getElementById("loginMessage");
+
  const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){m.textContent=error.message;return;}
+
+ if(error){
+  msg.textContent=error.message;
+  return;
+ }
 
  const {data:admin,error:checkError}=await db
- .from("admin_users").select("user_id")
- .eq("user_id",data.user.id).maybeSingle();
+ .from("admin_users")
+ .select("user_id")
+ .eq("user_id",data.user.id)
+ .maybeSingle();
 
  if(checkError||!admin){
   await db.auth.signOut();
-  m.textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है।";
+  msg.textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है।";
   return;
  }
+
  document.getElementById("loginBox").style.display="none";
  document.getElementById("dashboard").style.display="block";
  loadOrders();
 }
 
 async function loadOrders(){
+ const box=document.getElementById("orders");
+ box.innerHTML="Loading Orders...";
+
  const {data,error}=await db.from("orders")
- .select("*,order_items(*)").order("created_at",{ascending:false});
+ .select("*,order_items(*)")
+ .order("created_at",{ascending:false});
+
  if(error){
-  document.getElementById("orders").textContent=error.message;
+  box.textContent="Error: "+error.message;
   return;
  }
- document.getElementById("orders").innerHTML=(data||[]).map(o=>`
- <div class="card" style="margin-top:15px">
- <h3>Order #${o.id} <span class="status">${safe(o.status)}</span></h3>
- <p>ग्राहक: ${safe(o.customer_name)}</p>
- <p>फोन: ${safe(o.phone)}</p>
- <p>पता: ${safe(o.address)}</p>
- ${(o.order_items||[]).map(i=>`<p>${safe(i.item_name)} × ${i.quantity} = ₹${i.price*i.quantity}</p>`).join("")}
- <h3>कुल: ₹${o.total_amount}</h3>
- <select id="status${o.id}">
- <option>Pending</option><option>Accepted</option>
- <option>Preparing</option><option>Delivered</option><option>Cancelled</option>
- </select>
- <button class="red" onclick="updateStatus(${o.id})">Update Status</button>
- </div>`).join("")||"अभी कोई ऑर्डर नहीं है।";
+
+ box.innerHTML=(data||[]).map(o=>`
+  <div class="admincard">
+   <h3>Order #${o.id}</h3>
+   <p><b>${safe(o.customer_name)}</b></p>
+   <p>Phone: ${safe(o.phone)}</p>
+   <p>Address: ${safe(o.address)}</p>
+   ${(o.order_items||[]).map(i=>
+    `<div class="orderitem">${safe(i.item_name)} × ${i.quantity} — ₹${Number(i.price)*Number(i.quantity)}</div>`
+   ).join("")}
+   <h3>Total: ₹${o.total_amount}</h3>
+   <p>Status: ${safe(o.status)}</p>
+   <select class="statusselect" id="status${o.id}">
+    ${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>
+     `<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`
+    ).join("")}
+   </select>
+   <button class="primary" onclick="updateStatus(${o.id})">Update Status</button>
+  </div>
+ `).join("")||"No orders yet.";
 }
 
 async function updateStatus(id){
@@ -295,12 +566,13 @@ async function updateStatus(id){
 
 async function adminLogout(){
  await db.auth.signOut();
- location.reload();
+ location.href=location.pathname;
 }
 
-loadMenu();
-
 if(location.hash==="#admin")showAdmin();
+
+loadMenu();
+updateCart();
 </script>
 </body>
 </html>
