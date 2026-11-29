@@ -1,15 +1,110 @@
-UPDATE public.menu_items
-SET price = 69
-WHERE name = 'Veg Maggi';
+CREATE OR REPLACE FUNCTION public.place_customer_order(p_customer_name text, p_phone text, p_address text, p_items jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_item JSONB;
+    v_menu RECORD;
+    v_menu_id BIGINT;
+    v_quantity INTEGER;
+    v_total NUMERIC(10,2) := 0;
+    v_order_id BIGINT;
+BEGIN
 
-INSERT INTO public.menu_items (name, price, is_available)
-SELECT 'Cold Coffee', 89, TRUE
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.menu_items WHERE name = 'Cold Coffee'
-);
+    -- Validate customer details
+    IF NULLIF(TRIM(p_customer_name), '') IS NULL
+       OR NULLIF(TRIM(p_phone), '') IS NULL
+       OR NULLIF(TRIM(p_address), '') IS NULL THEN
+        RAISE EXCEPTION 'Customer details are required';
+    END IF;
 
-INSERT INTO public.menu_items (name, price, is_available)
-SELECT 'Dhai Chatni Puri Chat', 40, TRUE
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.menu_items WHERE name = 'Dhai Chatni Puri Chat'
-);
+    -- Validate cart
+    IF p_items IS NULL
+       OR jsonb_typeof(p_items) <> 'array'
+       OR jsonb_array_length(p_items) = 0 THEN
+        RAISE EXCEPTION 'Cart is empty';
+    END IF;
+
+    -- Calculate total using database prices
+    FOR v_item IN
+        SELECT value
+        FROM jsonb_array_elements(p_items) AS x(value)
+    LOOP
+        v_menu_id := (v_item->>'menu_item_id')::BIGINT;
+        v_quantity := (v_item->>'quantity')::INTEGER;
+
+        IF v_quantity < 1 OR v_quantity > 50 THEN
+            RAISE EXCEPTION 'Invalid quantity';
+        END IF;
+
+        SELECT id, name, price
+        INTO v_menu
+        FROM public.menu_items
+        WHERE id = v_menu_id
+          AND is_available = TRUE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Menu item unavailable: %', v_menu_id;
+        END IF;
+
+        v_total := v_total + (v_menu.price * v_quantity);
+    END LOOP;
+
+    -- Save order
+    INSERT INTO public.orders (
+        customer_name,
+        phone,
+        address,
+        total_amount,
+        status
+    )
+    VALUES (
+        TRIM(p_customer_name),
+        TRIM(p_phone),
+        TRIM(p_address),
+        v_total,
+        'pending'
+    )
+    RETURNING id INTO v_order_id;
+
+    -- Save order items
+    FOR v_item IN
+        SELECT value
+        FROM jsonb_array_elements(p_items) AS x(value)
+    LOOP
+        v_menu_id := (v_item->>'menu_item_id')::BIGINT;
+        v_quantity := (v_item->>'quantity')::INTEGER;
+
+        SELECT id, name, price
+        INTO v_menu
+        FROM public.menu_items
+        WHERE id = v_menu_id
+          AND is_available = TRUE;
+
+        INSERT INTO public.order_items (
+            order_id,
+            menu_item_id,
+            item_name,
+            quantity,
+            price
+        )
+        VALUES (
+            v_order_id,
+            v_menu.id,
+            v_menu.name,
+            v_quantity,
+            v_menu.price
+        );
+    END LOOP;
+
+    RETURN jsonb_build_object(
+        'success', TRUE,
+        'order_id', v_order_id,
+        'total_amount', v_total,
+        'status', 'pending'
+    );
+
+END;
+$function$
