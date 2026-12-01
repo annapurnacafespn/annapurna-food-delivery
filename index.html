@@ -71,6 +71,10 @@ footer a{color:#ffd5ca}
 .admincard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:15px 0;box-shadow:var(--shadow)}
 .orderitem{border-top:1px solid #eee;padding:10px 0}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
+.delivery-assignment{background:#fff8f3;border:1px solid #f0e1d8;border-radius:12px;padding:12px;margin:12px 0}
+.delivery-assignment h4{margin:0 0 8px}.delivery-assignment .field{margin:5px 0}
+.driver-info{background:#f0faf3;border:1px solid #ccebd6;border-radius:10px;padding:12px;margin:12px 0}
+.driver-info a{color:#16834a;font-weight:800}
 .empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
 #message{margin-top:12px;font-weight:bold}
 #coverageMessage{font-size:13px;font-weight:750;margin:9px 0;color:var(--green)}
@@ -315,7 +319,8 @@ function renderTracking(payload){
   const current=!isCancelled&&i===currentIndex;
   return `<div class="tracking-step ${done?"done":""} ${current?"current":""}"><span class="tracking-dot">${done?"✓":i+1}</span><div><b>${step.label}</b><small>${step.desc}</small></div></div>`;
  }).join("");
- document.getElementById("trackingResult").innerHTML=`<div class="track-meta"><b>Order #${safe(result.id)}</b><br>Status: <b>${safe(result.status||"Pending")}</b><br>Total: ₹${safe(result.total_amount)}</div>${isCancelled?'<p style="color:#c62828;font-weight:800">यह ऑर्डर कैंसल कर दिया गया है।</p>':steps}<p class="deliverynote">स्टेटस अपने आप हर 5 सेकंड में अपडेट होगा।</p>`;
+ const driverBlock=(result.delivery_boy_name||result.delivery_boy_phone)?`<div class="driver-info"><b>🛵 आपका Delivery Boy</b><br>${result.delivery_boy_name?`नाम: ${safe(result.delivery_boy_name)}<br>`:""}${result.delivery_boy_phone?`मोबाइल: <a href="tel:${safe(result.delivery_boy_phone)}">${safe(result.delivery_boy_phone)}</a>`:""}</div>`:"";
+ document.getElementById("trackingResult").innerHTML=`<div class="track-meta"><b>Order #${safe(result.id)}</b><br>Status: <b>${safe(result.status||"Pending")}</b><br>Total: ₹${safe(result.total_amount)}</div>${driverBlock}${isCancelled?'<p style="color:#c62828;font-weight:800">यह ऑर्डर कैंसल कर दिया गया है।</p>':steps}<p class="deliverynote">स्टेटस अपने आप हर 5 सेकंड में अपडेट होगा।</p>`;
  if(status==="delivered"||isCancelled){if(trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}}
 }
 async function trackOrder(){
@@ -369,7 +374,7 @@ function renderOrders(data){
  const box=document.getElementById("orders");
  box.innerHTML=data.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
+  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><div class="delivery-assignment"><h4>🛵 Delivery Boy Details</h4><input class="field" id="driverName${safe(o.id)}" placeholder="Delivery Boy Name" value="${safe(o.delivery_boy_name||"")}"><input class="field" id="driverPhone${safe(o.id)}" type="tel" inputmode="numeric" maxlength="10" placeholder="Delivery Boy Mobile Number" value="${safe(o.delivery_boy_phone||"")}"><button class="primary" id="driverSave${safe(o.id)}" onclick="saveDeliveryBoy('${String(o.id).replace(/'/g,"")}')">Save Delivery Boy</button></div><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
 }
 function subscribeToLiveOrders(){
@@ -412,6 +417,24 @@ async function enableNotifications(){
  }
  const b=document.getElementById("soundButton");b.textContent="✓ Sound & Notifications Enabled";b.style.background="#16834a";
  playOrderSound();
+}
+async function saveDeliveryBoy(id){
+ const name=document.getElementById("driverName"+id).value.trim();
+ const phone=document.getElementById("driverPhone"+id).value.trim();
+ const button=document.getElementById("driverSave"+id);
+ if(phone && !/^[6-9]\d{9}$/.test(phone)){alert("Delivery Boy का सही 10 अंकों का मोबाइल नंबर डालें।");return;}
+ if(!name && !phone){alert("Delivery Boy का नाम या मोबाइल नंबर भरें।");return;}
+ button.disabled=true;button.textContent="Saving...";
+ try{
+  const {data,error}=await db.from("orders").update({
+   delivery_boy_name:name||null,
+   delivery_boy_phone:phone||null
+  }).eq("id",id).select("id,delivery_boy_name,delivery_boy_phone").single();
+  if(error)throw error;
+  if(!data)throw new Error("Delivery details सेव नहीं हुए।");
+  alert("Order #"+id+" के Delivery Boy details सेव हो गए। ग्राहक की Tracking में दिखेंगे।");
+  await loadOrders();
+ }catch(e){alert("Delivery Boy Save Error: "+e.message);button.disabled=false;button.textContent="Save Delivery Boy";}
 }
 async function updateStatus(id){
  const select=document.getElementById("status"+id),button=document.getElementById("update"+id),status=select.value;
