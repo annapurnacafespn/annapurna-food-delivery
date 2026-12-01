@@ -92,28 +92,8 @@ footer a{color:#ffd5ca}
 }
 
 </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<script>
-// Load Leaflet from a primary CDN and automatically try a backup CDN.
-window.leafletReady = new Promise((resolve, reject) => {
-  if (window.L) return resolve(true);
-  const sources = [
-    "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",
-    "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  ];
-  let index = 0;
-  function loadNext() {
-    if (window.L) return resolve(true);
-    if (index >= sources.length) return reject(new Error("Map library load nahi hui. Internet/CDN access check karein."));
-    const script = document.createElement("script");
-    script.src = sources[index++];
-    script.onload = () => window.L ? resolve(true) : loadNext();
-    script.onerror = loadNext;
-    document.head.appendChild(script);
-  }
-  loadNext();
-});
-</script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -170,14 +150,14 @@ window.leafletReady = new Promise((resolve, reject) => {
   <textarea class="field full" id="address" rows="3" placeholder="Complete Delivery Address"></textarea>
   <div class="full">
    <h3>📍 Select Delivery Location</h3>
-   <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 30 km के अंदर delivery उपलब्ध है।</p>
+   <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 5 km के अंदर delivery उपलब्ध है।</p>
    <div class="map-tools">
     <button type="button" onclick="useMyLocation()">◎ Use My Current Location</button>
     <button type="button" onclick="resetDeliveryMap()">↺ Reset Map</button>
    </div>
    <div id="deliveryMap"></div>
    <div id="coverageMessage">Map load हो रहा है...</div>
-   <p class="map-help">लाल circle Annapurna Cafe से 30 km की delivery सीमा (सीधी दूरी) दिखाता है। Pin को खींचकर सही जगह रखें या map पर tap करें।</p>
+   <p class="map-help">लाल circle Annapurna Cafe से 5 km की delivery सीमा दिखाता है। Pin को खींचकर सही जगह रखें या map पर tap करें।</p>
   </div>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
@@ -252,11 +232,11 @@ function safe(value){
 }
 
 
-// ===== 30 KM DELIVERY AREA MAP =====
+// ===== 5 KM DELIVERY AREA MAP =====
 // Cafe address is geocoded at runtime so the map uses the real returned place pin.
 // Verify the cafe pin on the map once after publishing; you can adjust it if needed.
 const CAFE_SEARCH_ADDRESS = "Annapurna Cafe near Varun Arjun Medical College, NH-30 Banthra, Shahjahanpur, Uttar Pradesh 242307, India";
-const DELIVERY_RADIUS_METERS = 30000;
+const DELIVERY_RADIUS_METERS = 5000;
 let deliveryMap = null;
 let cafeMarker = null;
 let customerMarker = null;
@@ -291,13 +271,8 @@ async function geocodeCafe(){
 
 async function initDeliveryMap(){
  const mapEl=document.getElementById("deliveryMap");
- if(!mapEl || deliveryMap)return;
+ if(!mapEl || deliveryMap || !window.L)return;
  try{
-  if(!window.L){
-   setCoverageMessage("Map load हो रहा है...",null);
-   await window.leafletReady;
-  }
-  if(!window.L)throw new Error("Map library load नहीं हुई। Internet connection जाँचें।");
   cafePoint=await geocodeCafe();
   deliveryMap=L.map("deliveryMap").setView([cafePoint.lat,cafePoint.lng],14);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
@@ -310,7 +285,6 @@ async function initDeliveryMap(){
   deliveryCircle=L.circle([cafePoint.lat,cafePoint.lng],{
    radius:DELIVERY_RADIUS_METERS,color:"#e23744",weight:2,fillColor:"#e23744",fillOpacity:.10
   }).addTo(deliveryMap);
-  deliveryMap.fitBounds(deliveryCircle.getBounds(),{padding:[18,18]});
 
   customerMarker=L.marker([cafePoint.lat,cafePoint.lng],{draggable:true})
    .addTo(deliveryMap).bindPopup("Your delivery location");
@@ -334,9 +308,9 @@ async function selectDeliveryPoint(point,lookupAddress){
  const inside=meters<=DELIVERY_RADIUS_METERS;
  const km=(meters/1000).toFixed(2);
  if(inside){
-  setCoverageMessage("✓ Delivery available — Cafe से "+km+" km दूर (30 km सीमा के अंदर)।",true);
+  setCoverageMessage("✓ Delivery available — Cafe से "+km+" km दूर (5 km सीमा के अंदर)।",true);
  }else{
-  setCoverageMessage("✕ यह location 30 km delivery area से बाहर है ("+km+" km)। कृपया दूसरी location चुनें।",false);
+  setCoverageMessage("✕ यह location 5 km delivery area से बाहर है ("+km+" km)। कृपया दूसरी location चुनें।",false);
  }
  if(lookupAddress){
   clearTimeout(reverseLookupTimer);
@@ -525,7 +499,7 @@ async function placeOrder(){
   return;
  }
  if(distanceMeters(cafePoint,selectedDeliveryPoint)>DELIVERY_RADIUS_METERS){
-  message.textContent="माफ़ कीजिए, अभी delivery केवल Cafe से 30 km के अंदर उपलब्ध है।";
+  message.textContent="माफ़ कीजिए, अभी delivery केवल Cafe से 5 km के अंदर उपलब्ध है।";
   message.style.color="red";
   return;
  }
