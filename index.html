@@ -195,6 +195,7 @@ footer a{color:#ffd5ca}
 const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
@@ -251,6 +252,7 @@ async function placeOrder(){
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
  if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
  button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="Order भेजा जा रहा है...";
+ const orderItemsForMessage=cart.map(x=>({name:x.name,quantity:x.quantity,price:x.price}));
  const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
  try{
   const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items});
@@ -258,15 +260,30 @@ async function placeOrder(){
   const result=Array.isArray(data)?data[0]:data;
   if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
   const orderId=result.order_id,total=result.total_amount;
+  const whatsappText=[
+   "Annapurna Cafe - New Order",
+   "Order ID: #"+orderId,
+   "Customer: "+name,
+   "Mobile: "+phone,
+   "Address: "+fullAddress,
+   ...orderItemsForMessage.map(x=>x.name+" x "+x.quantity+" = Rs."+(x.price*x.quantity)),
+   "Total Amount: Rs."+total,
+   "Delivery PIN: 242307"
+  ].join("\n");
   cart=[];updateCart();
   message.style.color="green";
-  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Total Amount: ₹${safe(total)}</p><p>नीचे दिए गए Track Order सेक्शन में आपका ऑर्डर खुल रहा है।</p>`;
+  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Total Amount: ₹${safe(total)}</p><p>नीचे दिए गए Track Order सेक्शन में आपका ऑर्डर खुल रहा है।</p><button class="primary" type="button" onclick="sendOrderWhatsApp(${JSON.stringify(whatsappText).replace(/</g,'\\u003c')})">📲 WhatsApp पर ऑर्डर भेजें</button>`;
   document.getElementById("trackOrderId").value=String(orderId);
   document.getElementById("trackPhone").value=phone;
   document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});
   await trackOrder();
  }catch(e){message.textContent="Order Error: "+e.message;message.style.color="red";}
  finally{button.disabled=false;button.textContent="PLACE ORDER";}
+}
+
+function sendOrderWhatsApp(message){
+ const url="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(message);
+ window.open(url,"_blank","noopener");
 }
 
 let trackingTimer=null;
