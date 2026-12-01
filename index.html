@@ -547,15 +547,35 @@ function printBill(id){
  const bill=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Annapurna Cafe Bill #${esc(order.id)}</title>
  <style>
  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#222;margin:0;padding:22px}
- .bill{max-width:620px;margin:auto}.head{text-align:center;border-bottom:2px dashed #777;padding-bottom:14px}
- h1{margin:0 0 5px;font-size:27px;color:#d92f3e}.sub{font-size:13px;color:#555}
- .meta{display:flex;justify-content:space-between;gap:12px;margin:16px 0}.customer{line-height:1.6;margin-bottom:14px}
- table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 5px;border-bottom:1px solid #ddd}
- th{background:#f3f3f3;text-align:left}.right{text-align:right}.center{text-align:center}
- .total{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:16px;padding-top:12px;border-top:2px solid #222}
- .status{margin-top:12px;font-size:13px}.thanks{text-align:center;margin-top:28px;padding-top:14px;border-top:1px dashed #777;font-weight:bold}
- .print{text-align:center;margin:18px 0}.print button{padding:10px 22px;background:#d92f3e;color:white;border:0;border-radius:6px;font-size:15px}
- @media print{body{padding:0}.print{display:none}.bill{max-width:none}}
+ @page{size:auto;margin:10mm}
+ .bill{width:100%;max-width:760px;margin:0 auto}
+ .head{text-align:center;border-bottom:2px dashed #777;padding-bottom:12px}
+ h1{margin:0 0 5px;font-size:26px;color:#d92f3e}.sub{font-size:13px;color:#555}
+ .meta{display:flex;justify-content:space-between;gap:12px;margin:14px 0}
+ .customer{line-height:1.65;margin-bottom:14px;overflow-wrap:anywhere}
+ table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+ th,td{padding:10px 6px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+ th{background:#f3f3f3;text-align:left}
+ th:first-child,td:first-child{width:46%}
+ th:nth-child(2),td:nth-child(2){width:12%}
+ th:nth-child(3),td:nth-child(3){width:20%}
+ th:nth-child(4),td:nth-child(4){width:22%}
+ .right{text-align:right}.center{text-align:center}
+ .total{display:flex;justify-content:space-between;gap:10px;font-size:20px;font-weight:bold;margin-top:16px;padding-top:12px;border-top:2px solid #222}
+ .status{margin-top:12px;font-size:13px}
+ .thanks{text-align:center;margin-top:24px;padding-top:14px;border-top:1px dashed #777;font-weight:bold}
+ .print{text-align:center;margin:18px 0}
+ .print button{padding:10px 22px;background:#d92f3e;color:white;border:0;border-radius:6px;font-size:15px}
+ @media(max-width:480px){body{padding:12px}.meta{font-size:12px}h1{font-size:23px}table{font-size:12px}th,td{padding:8px 3px}}
+ @media print{
+   body{padding:0;font-size:12pt}
+   .print{display:none}
+   .bill{width:100%;max-width:none;margin:0}
+   h1{font-size:22pt}
+   table{font-size:11pt}
+   th,td{padding:7px 5px}
+   .total{font-size:17pt}
+ }
  </style></head><body><div class="bill">
  <div class="head"><h1>🍽️ ANNAPURNA CAFE</h1><div class="sub">Fresh Food • Great Mood ❤️</div><div class="sub">ORDER BILL / INVOICE</div></div>
  <div class="meta"><strong>Order #${esc(order.id)}</strong><span>${esc(date)}</span></div>
