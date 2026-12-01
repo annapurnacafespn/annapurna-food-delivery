@@ -198,7 +198,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
-let pendingWhatsAppMessage="";
+window.pendingWhatsAppMessage="";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
@@ -265,7 +265,7 @@ async function placeOrder(){
   const result=Array.isArray(data)?data[0]:data;
   if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
   const orderId=result.order_id,total=result.total_amount;
-  pendingWhatsAppMessage=[
+  window.pendingWhatsAppMessage=[
    "Annapurna Cafe - New Order",
    "Order ID: #"+orderId,
    "Customer: "+name,
@@ -281,7 +281,7 @@ async function placeOrder(){
   document.getElementById("trackOrderId").value=String(orderId);
   document.getElementById("trackPhone").value=phone;
   document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});
-  const whatsappUrl="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
+  const whatsappUrl="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(window.pendingWhatsAppMessage);
   if(whatsappTab && !whatsappTab.closed){whatsappTab.location.href=whatsappUrl;}
   else{window.location.href=whatsappUrl;}
   await trackOrder();
@@ -290,8 +290,8 @@ async function placeOrder(){
 }
 
 function sendOrderWhatsApp(){
- if(!pendingWhatsAppMessage){alert("ऑर्डर का WhatsApp मैसेज तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");return;}
- const url="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
+ if(!window.pendingWhatsAppMessage){alert("ऑर्डर का WhatsApp मैसेज तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");return;}
+ const url="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(window.pendingWhatsAppMessage);
  window.location.href=url;
 }
 
