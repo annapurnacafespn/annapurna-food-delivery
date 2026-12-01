@@ -73,12 +73,16 @@ footer a{color:#ffd5ca}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
 .empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
 #message{margin-top:12px;font-weight:bold}
-#coverageMessage{font-size:13px;font-weight:750;margin:9px 0}
-#coverageMessage.ok{color:#16834a}#coverageMessage.bad{color:#c62828}
-.pin-row{grid-column:1/-1;display:flex;align-items:center;gap:8px}
-.pin-row .field{flex:1;min-width:0;margin:5px 0}
-.pin-verify{flex:0 0 auto;border:0;border-radius:10px;padding:14px 16px;background:var(--green);color:#fff;font-weight:800;white-space:nowrap}
-.pin-verify:disabled{opacity:.6;cursor:wait}
+#coverageMessage{font-size:13px;font-weight:750;margin:9px 0;color:var(--green)}
+.fixed-pin{grid-column:1/-1;background:#f1fbf4;border:1px solid #ccebd7;border-radius:10px;padding:13px;color:#176b3d;font-weight:800}
+.tracking-section{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin:30px 0;box-shadow:var(--shadow)}
+.tracking-result{margin-top:15px}
+.tracking-step{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #f1ece9}
+.tracking-dot{width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#eee;color:#777;display:grid;place-items:center;font-weight:900}
+.tracking-step.done .tracking-dot{background:#e5f7eb;color:#16834a}
+.tracking-step.current .tracking-dot{background:#e23744;color:#fff}
+.tracking-step b{display:block}.tracking-step small{color:#777}
+.track-meta{background:#fff8f4;border-radius:12px;padding:12px;margin:10px 0}
 .admin-live{font-weight:800;color:#16834a;margin:12px 0}
 .admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .soundbutton{background:#16834a;color:white;border:0;border-radius:10px;padding:13px;font-weight:800;width:100%;margin:10px 0}
@@ -93,7 +97,7 @@ footer a{color:#ffd5ca}
  .checkout{grid-template-columns:1fr}.full{grid-column:auto}.cartsection{padding:16px}
  .floating{display:block}.admin-actions{grid-template-columns:1fr}
 }
-@media(max-width:380px){.pin-row{gap:5px}.pin-verify{padding:13px 10px;font-size:13px}.logo{font-size:15px}}
+@media(max-width:380px){.logo{font-size:15px}}
 </style>
 </head>
 <body>
@@ -127,6 +131,17 @@ footer a{color:#ffd5ca}
 </div>
 <div id="menu" class="grid"><div class="empty">Loading menu...</div></div>
 
+<section class="tracking-section" id="trackingSection">
+ <h2>📦 Track Your Order</h2>
+ <p class="deliverynote">अपना Order ID और ऑर्डर में दिया गया मोबाइल नंबर डालकर लाइव स्टेटस देखें।</p>
+ <div class="checkout">
+  <input class="field" id="trackOrderId" placeholder="Order ID">
+  <input class="field" id="trackPhone" type="tel" maxlength="10" placeholder="Registered Mobile Number">
+  <button class="primary full" id="trackButton" onclick="trackOrder()">TRACK ORDER</button>
+ </div>
+ <div id="trackingResult" class="tracking-result" aria-live="polite"></div>
+</section>
+
 <section class="cartsection" id="cartSection">
  <h2>🛒 Your Cart</h2>
  <div id="cartItems" class="empty">Your cart is empty</div>
@@ -136,11 +151,7 @@ footer a{color:#ffd5ca}
  <div class="checkout">
   <input class="field" id="customerName" placeholder="Your Full Name">
   <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
-  <div class="pin-row">
-   <input class="field" id="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="Delivery PIN Code (6 digits)">
-   <button class="pin-verify" type="button" id="verifyPinButton" onclick="verifyPincode()">Verify PIN</button>
-  </div>
-  <div class="full"><div id="coverageMessage">अपना PIN Code डालकर Verify PIN दबाएँ।</div></div>
+  <div class="fixed-pin">📍 Delivery PIN Code: 242307 — अभी केवल इसी PIN Code पर डिलीवरी उपलब्ध है।</div>
   <textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
@@ -183,38 +194,16 @@ footer a{color:#ffd5ca}
 "use strict";
 const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
-const WHATSAPP="916393039484";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let products=[],cart=[],category="All",pendingWhatsAppOrderText="";
+let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-// Delivery is currently enabled only for the verified PIN supplied by the cafe.
-const DELIVERY_PIN_CODES=["242307"];
-let pincodeVerified=false,lastVerifiedPincode="";
-function setCoverageMessage(t,ok){const el=document.getElementById("coverageMessage");el.textContent=t;el.className=ok===true?"ok":ok===false?"bad":"";}
-async function verifyPincode(){
- const pin=document.getElementById("pincode").value.trim(),button=document.getElementById("verifyPinButton");
- pincodeVerified=false;lastVerifiedPincode="";
- if(!/^[1-9][0-9]{5}$/.test(pin)){setCoverageMessage("कृपया सही 6 अंकों का PIN Code डालें।",false);return false;}
- button.disabled=true;button.textContent="Checking...";
- try{
-  const response=await fetch("https://api.postalpincode.in/pincode/"+encodeURIComponent(pin));
-  if(!response.ok)throw new Error("PIN verification सेवा अभी उपलब्ध नहीं है। फिर कोशिश करें।");
-  const data=await response.json();
-  if(!Array.isArray(data)||data[0]?.Status!=="Success"){setCoverageMessage("यह PIN Code मान्य नहीं मिला। कृपया दोबारा जाँचें।",false);return false;}
-  if(!DELIVERY_PIN_CODES.includes(pin)){setCoverageMessage("इस PIN Code पर अभी Annapurna Cafe की delivery उपलब्ध नहीं है।",false);return false;}
-  pincodeVerified=true;lastVerifiedPincode=pin;
-  const offices=(data[0].PostOffice||[]).map(x=>x.Name).filter(Boolean).slice(0,3).join(", ");
-  setCoverageMessage("✓ PIN Code verified! इस PIN Code पर delivery उपलब्ध है।"+(offices?" Post Office: "+offices:""),true);
-  return true;
- }catch(e){setCoverageMessage("PIN verify नहीं हुआ: "+e.message,false);return false;}
- finally{button.disabled=false;button.textContent="Verify PIN";}
-}
-document.getElementById("pincode").addEventListener("input",()=>{pincodeVerified=false;lastVerifiedPincode="";setCoverageMessage("PIN Code बदल गया है। दोबारा Verify PIN दबाएँ।",null);});
+// Delivery is fixed to PIN 242307. No PIN verification step is required.
+const DELIVERY_PIN="242307";
 
 async function loadMenu(){
  const box=document.getElementById("menu");
@@ -253,31 +242,80 @@ function updateCart(){
 function goCart(){document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});}
 
 async function placeOrder(){
- const name=document.getElementById("customerName").value.trim(),phone=document.getElementById("phone").value.trim(),pincode=document.getElementById("pincode").value.trim(),address=document.getElementById("address").value.trim();
- const fullAddress=address+"\nPIN Code: "+pincode,message=document.getElementById("message"),button=document.getElementById("orderButton");
- if(!name||!phone||!address||!pincode){message.textContent="कृपया नाम, मोबाइल, PIN Code और पूरा पता भरें।";message.style.color="red";return;}
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const address=document.getElementById("address").value.trim();
+ const fullAddress=address+"\nPIN Code: "+DELIVERY_PIN;
+ const message=document.getElementById("message"),button=document.getElementById("orderButton");
+ if(!name||!phone||!address){message.textContent="कृपया नाम, मोबाइल नंबर और पूरा पता भरें।";message.style.color="red";return;}
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
- if(!/^[1-9][0-9]{5}$/.test(pincode)){message.textContent="कृपया सही 6 अंकों का PIN Code भरें।";message.style.color="red";return;}
- if(!pincodeVerified||lastVerifiedPincode!==pincode){message.textContent="कृपया PIN Code के सामने Verify PIN बटन दबाएँ।";message.style.color="red";return;}
  if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
  button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="Order भेजा जा रहा है...";
- const waItems=cart.map(x=>({name:String(x.name),quantity:Number(x.quantity),price:Number(x.price)}));
- const waTotal=waItems.reduce((s,x)=>s+x.price*x.quantity,0);
- pendingWhatsAppOrderText=["New Annapurna Cafe Order","Name: "+name,"Phone: "+phone,"Address: "+fullAddress,...waItems.map(x=>x.name+" x "+x.quantity+" = Rs."+x.price*x.quantity),"Total: Rs. "+waTotal].join("\n");
  const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
  try{
   const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items});
   if(error)throw error;
-  const result=Array.isArray(data)?data[0]:data;if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
-  pendingWhatsAppOrderText+="\nOrder ID: #"+result.order_id;
-  const total=result.total_amount;cart=[];updateCart();
-  message.style.color="green";message.innerHTML=`<h3>🎉 Order Successfully Placed!</h3><p>Your Order ID: #${safe(result.order_id)}</p><p>Total Amount: ₹${safe(total)}</p><button class="primary" onclick="sendOrderWhatsApp()">Send Order on WhatsApp</button>`;
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
+  const orderId=result.order_id,total=result.total_amount;
+  cart=[];updateCart();
+  message.style.color="green";
+  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Total Amount: ₹${safe(total)}</p><p>नीचे दिए गए Track Order सेक्शन में आपका ऑर्डर खुल रहा है।</p>`;
+  document.getElementById("trackOrderId").value=String(orderId);
+  document.getElementById("trackPhone").value=phone;
+  document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});
+  await trackOrder();
  }catch(e){message.textContent="Order Error: "+e.message;message.style.color="red";}
  finally{button.disabled=false;button.textContent="PLACE ORDER";}
 }
-function sendOrderWhatsApp(){
- if(!pendingWhatsAppOrderText){alert("Order message तैयार नहीं है।");return;}
- window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppOrderText),"_blank","noopener");
+
+let trackingTimer=null;
+const TRACK_STEPS=[
+ {key:"pending",label:"Order Received",desc:"आपका ऑर्डर हमें मिल गया है"},
+ {key:"accepted",label:"Order Accepted",desc:"कैफे ने आपका ऑर्डर स्वीकार कर लिया है"},
+ {key:"preparing",label:"Preparing",desc:"आपका खाना तैयार हो रहा है"},
+ {key:"out for delivery",label:"Out for Delivery",desc:"आपका ऑर्डर डिलीवरी के लिए निकल चुका है"},
+ {key:"delivered",label:"Delivered",desc:"आपका ऑर्डर डिलीवर हो गया है"}
+];
+function renderTracking(payload){
+ const result=payload?.order||payload?.data?.order;
+ const items=payload?.items||payload?.data?.items||[];
+ if(!result){document.getElementById("trackingResult").innerHTML='<p style="color:#c62828">ऑर्डर की जानकारी नहीं मिली। Order ID और मोबाइल नंबर जाँचें।</p>';return;}
+ const status=String(result.status||"Pending").toLowerCase();
+ const isCancelled=status==="cancelled";
+ const currentIndex=TRACK_STEPS.findIndex(x=>x.key===status);
+ const steps=TRACK_STEPS.map((step,i)=>{
+  const done=!isCancelled&&(currentIndex>=0?i<=currentIndex:false);
+  const current=!isCancelled&&i===currentIndex;
+  return `<div class="tracking-step ${done?"done":""} ${current?"current":""}"><span class="tracking-dot">${done?"✓":i+1}</span><div><b>${step.label}</b><small>${step.desc}</small></div></div>`;
+ }).join("");
+ document.getElementById("trackingResult").innerHTML=`<div class="track-meta"><b>Order #${safe(result.id)}</b><br>Status: <b>${safe(result.status||"Pending")}</b><br>Total: ₹${safe(result.total_amount)}</div>${isCancelled?'<p style="color:#c62828;font-weight:800">यह ऑर्डर कैंसल कर दिया गया है।</p>':steps}<p class="deliverynote">स्टेटस अपने आप हर 5 सेकंड में अपडेट होगा।</p>`;
+ if(status==="delivered"||isCancelled){if(trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}}
+}
+async function trackOrder(){
+ const orderId=document.getElementById("trackOrderId").value.trim();
+ const phone=document.getElementById("trackPhone").value.trim();
+ const box=document.getElementById("trackingResult"),button=document.getElementById("trackButton");
+ if(!orderId||!phone){box.innerHTML='<p style="color:#c62828">कृपया Order ID और मोबाइल नंबर भरें।</p>';return;}
+ if(!/^[6-9]\d{9}$/.test(phone)){box.innerHTML='<p style="color:#c62828">सही 10 अंकों का मोबाइल नंबर डालें।</p>';return;}
+ if(button){button.disabled=true;button.textContent="CHECKING...";}
+ try{
+  const {data,error}=await db.rpc("track_customer_order",{p_order_id:orderId,p_phone:phone});
+  if(error)throw error;
+  if(!data||!data.order){box.innerHTML='<p style="color:#c62828">ऑर्डर नहीं मिला। कृपया Order ID और वही मोबाइल नंबर डालें जो ऑर्डर करते समय दिया था।</p>';return;}
+  renderTracking(data);
+  if(trackingTimer)clearInterval(trackingTimer);
+  const st=String(data.order.status||"").toLowerCase();
+  if(st!=="delivered"&&st!=="cancelled")trackingTimer=setInterval(refreshTracking,5000);
+ }catch(e){box.innerHTML='<p style="color:#c62828">Tracking Error: '+safe(e.message)+'</p>';}
+ finally{if(button){button.disabled=false;button.textContent="TRACK ORDER";}}
+}
+async function refreshTracking(){
+ const orderId=document.getElementById("trackOrderId").value.trim();
+ const phone=document.getElementById("trackPhone").value.trim();
+ if(!orderId||!phone)return;
+ const {data,error}=await db.rpc("track_customer_order",{p_order_id:orderId,p_phone:phone});
+ if(!error&&data?.order)renderTracking(data);
 }
 
 function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").style.display="block";}
@@ -305,7 +343,7 @@ function renderOrders(data){
  const box=document.getElementById("orders");
  box.innerHTML=data.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
+  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
 }
 function subscribeToLiveOrders(){
