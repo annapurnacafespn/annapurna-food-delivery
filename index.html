@@ -173,6 +173,7 @@ const WHATSAPP="916393039484";
 let products=[];
 let cart=[];
 let category="All";
+let adminOrders=[];
 
 const foodIcons={
  "Veg Maggi":"🍜",
@@ -469,7 +470,10 @@ async function loadOrders(){
   return;
  }
 
- box.innerHTML=(data||[]).map(o=>{
+ adminOrders=data||[];
+
+
+ box.innerHTML=adminOrders.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
 
   return `
@@ -485,6 +489,8 @@ async function loadOrders(){
 
     <h3>Total: ₹${safe(o.total_amount)}</h3>
     <p>Status: <b>${safe(o.status)}</b></p>
+
+    <button class="primary" onclick="printBill(${Number(o.id)})">🖨️ Print Bill</button>
 
     <select class="statusselect" id="status${o.id}">
      ${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>
@@ -526,6 +532,45 @@ async function updateStatus(id){
   button.disabled=false;
   button.textContent="Update Status";
  }
+}
+
+
+function printBill(id){
+ const order=adminOrders.find(o=>Number(o.id)===Number(id));
+ if(!order){alert("Order details नहीं मिले। पहले Refresh Orders करें।");return;}
+ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+ const rows=(order.order_items||[]).map(item=>{
+  const qty=Number(item.quantity)||0, price=Number(item.price)||0;
+  return `<tr><td>${esc(item.item_name)}</td><td class="center">${qty}</td><td class="right">₹${price.toFixed(2)}</td><td class="right">₹${(qty*price).toFixed(2)}</td></tr>`;
+ }).join("");
+ const date=order.created_at?new Date(order.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
+ const bill=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Annapurna Cafe Bill #${esc(order.id)}</title>
+ <style>
+ *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#222;margin:0;padding:22px}
+ .bill{max-width:620px;margin:auto}.head{text-align:center;border-bottom:2px dashed #777;padding-bottom:14px}
+ h1{margin:0 0 5px;font-size:27px;color:#d92f3e}.sub{font-size:13px;color:#555}
+ .meta{display:flex;justify-content:space-between;gap:12px;margin:16px 0}.customer{line-height:1.6;margin-bottom:14px}
+ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 5px;border-bottom:1px solid #ddd}
+ th{background:#f3f3f3;text-align:left}.right{text-align:right}.center{text-align:center}
+ .total{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:16px;padding-top:12px;border-top:2px solid #222}
+ .status{margin-top:12px;font-size:13px}.thanks{text-align:center;margin-top:28px;padding-top:14px;border-top:1px dashed #777;font-weight:bold}
+ .print{text-align:center;margin:18px 0}.print button{padding:10px 22px;background:#d92f3e;color:white;border:0;border-radius:6px;font-size:15px}
+ @media print{body{padding:0}.print{display:none}.bill{max-width:none}}
+ </style></head><body><div class="bill">
+ <div class="head"><h1>🍽️ ANNAPURNA CAFE</h1><div class="sub">Fresh Food • Great Mood ❤️</div><div class="sub">ORDER BILL / INVOICE</div></div>
+ <div class="meta"><strong>Order #${esc(order.id)}</strong><span>${esc(date)}</span></div>
+ <div class="customer"><strong>Customer:</strong> ${esc(order.customer_name)}<br><strong>Mobile:</strong> ${esc(order.phone)}<br><strong>Address:</strong> ${esc(order.address)}</div>
+ <table><thead><tr><th>Item</th><th class="center">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No item details</td></tr>'}</tbody></table>
+ <div class="total"><span>Total Amount</span><span>₹${Number(order.total_amount||0).toFixed(2)}</span></div>
+ <div class="status">Order Status: <strong>${esc(order.status||"Pending")}</strong></div>
+ <div class="thanks">Thank you for ordering!<br><span class="sub">Visit Again • Annapurna Cafe</span></div>
+ <div class="print"><button onclick="window.print()">Print Bill</button></div>
+ </div></body></html>`;
+ const frame=document.createElement("iframe");
+ frame.style.position="fixed";frame.style.width="0";frame.style.height="0";frame.style.border="0";frame.style.right="0";frame.style.bottom="0";
+ document.body.appendChild(frame);
+ const doc=frame.contentWindow.document;doc.open();doc.write(bill);doc.close();
+ frame.contentWindow.focus();setTimeout(()=>frame.contentWindow.print(),300);setTimeout(()=>frame.remove(),60000);
 }
 
 async function adminLogout(){
