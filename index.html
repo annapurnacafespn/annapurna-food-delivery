@@ -170,14 +170,14 @@ window.leafletReady = new Promise((resolve, reject) => {
   <textarea class="field full" id="address" rows="3" placeholder="Complete Delivery Address"></textarea>
   <div class="full">
    <h3>📍 Select Delivery Location</h3>
-   <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 25 km के अंदर delivery उपलब्ध है।</p>
+   <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 30 km के अंदर delivery उपलब्ध है।</p>
    <div class="map-tools">
     <button type="button" onclick="useMyLocation()">◎ Use My Current Location</button>
     <button type="button" onclick="resetDeliveryMap()">↺ Reset Map</button>
    </div>
    <div id="deliveryMap"></div>
    <div id="coverageMessage">Map load हो रहा है...</div>
-   <p class="map-help">लाल circle Annapurna Cafe से 25 km की delivery सीमा (सीधी दूरी) दिखाता है। Pin को खींचकर सही जगह रखें या map पर tap करें।</p>
+   <p class="map-help">लाल circle Annapurna Cafe से 30 km की delivery सीमा (सीधी दूरी) दिखाता है। Pin को खींचकर सही जगह रखें या map पर tap करें।</p>
   </div>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
@@ -252,11 +252,11 @@ function safe(value){
 }
 
 
-// ===== 25 KM DELIVERY AREA MAP =====
+// ===== 30 KM DELIVERY AREA MAP =====
 // Cafe address is geocoded at runtime so the map uses the real returned place pin.
 // Verify the cafe pin on the map once after publishing; you can adjust it if needed.
 const CAFE_SEARCH_ADDRESS = "Annapurna Cafe near Varun Arjun Medical College, NH-30 Banthra, Shahjahanpur, Uttar Pradesh 242307, India";
-const DELIVERY_RADIUS_METERS = 25000;
+const DELIVERY_RADIUS_METERS = 30000;
 let deliveryMap = null;
 let cafeMarker = null;
 let customerMarker = null;
@@ -334,9 +334,9 @@ async function selectDeliveryPoint(point,lookupAddress){
  const inside=meters<=DELIVERY_RADIUS_METERS;
  const km=(meters/1000).toFixed(2);
  if(inside){
-  setCoverageMessage("✓ Delivery available — Cafe से "+km+" km दूर (25 km सीमा के अंदर)।",true);
+  setCoverageMessage("✓ Delivery available — Cafe से "+km+" km दूर (30 km सीमा के अंदर)।",true);
  }else{
-  setCoverageMessage("✕ यह location 25 km delivery area से बाहर है ("+km+" km)। कृपया दूसरी location चुनें।",false);
+  setCoverageMessage("✕ यह location 30 km delivery area से बाहर है ("+km+" km)। कृपया दूसरी location चुनें।",false);
  }
  if(lookupAddress){
   clearTimeout(reverseLookupTimer);
@@ -525,7 +525,7 @@ async function placeOrder(){
   return;
  }
  if(distanceMeters(cafePoint,selectedDeliveryPoint)>DELIVERY_RADIUS_METERS){
-  message.textContent="माफ़ कीजिए, अभी delivery केवल Cafe से 25 km के अंदर उपलब्ध है।";
+  message.textContent="माफ़ कीजिए, अभी delivery केवल Cafe से 30 km के अंदर उपलब्ध है।";
   message.style.color="red";
   return;
  }
