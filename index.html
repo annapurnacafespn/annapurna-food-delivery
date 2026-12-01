@@ -57,6 +57,14 @@ footer a{color:white}
 .floating{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:15;background:var(--red);color:white;border:0;border-radius:40px;padding:15px 25px;font-weight:bold;display:none}
 #adminPanel{display:none}
 .admincard{background:white;border-radius:12px;padding:18px;margin:15px 0;box-shadow:0 2px 12px #0001}
+
+.sales-report{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:15px 0}
+.sales-box{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 12px #0001;min-width:0}
+.sales-label{font-size:12px;color:#777;margin-bottom:7px}
+.sales-value{font-size:22px;font-weight:800;color:#202020;overflow-wrap:anywhere}
+.sales-date{font-size:13px;color:#777;margin:5px 0 10px}
+@media(max-width:700px){.sales-report{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-box:first-child{grid-column:1/-1}}
+
 .orderitem{border-top:1px solid #eee;padding:10px 0}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
 .empty{text-align:center;padding:35px;color:#888}
@@ -151,6 +159,16 @@ footer a{color:white}
 
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
+  <h3>📊 Daily Sales Report</h3>
+  <div id="salesDate" class="sales-date"></div>
+  <div id="salesReport" class="sales-report">
+   <div class="sales-box"><div class="sales-label">Today's Sales</div><div class="sales-value">₹0</div></div>
+   <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">0</div></div>
+   <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">0</div></div>
+   <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">0</div></div>
+   <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">0</div></div>
+  </div>
+
   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
   <button class="primary" onclick="adminLogout()">Logout</button>
   <div id="orders"></div>
@@ -471,6 +489,7 @@ async function loadOrders(){
  }
 
  adminOrders=data||[];
+ renderSalesReport(adminOrders);
 
 
  box.innerHTML=adminOrders.map(o=>{
@@ -503,6 +522,33 @@ async function loadOrders(){
     </button>
    </div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
+}
+
+
+function renderSalesReport(orders){
+ const now=new Date();
+ const today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ const todays=(orders||[]).filter(o=>{
+  if(!o.created_at)return false;
+  const d=new Date(o.created_at);
+  if(Number.isNaN(d.getTime()))return false;
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return key===today;
+ });
+ const pending=todays.filter(o=>String(o.status||"Pending").toLowerCase()==="pending").length;
+ const delivered=todays.filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
+ const cancelled=todays.filter(o=>String(o.status||"").toLowerCase()==="cancelled").length;
+ const sales=todays.reduce((sum,o)=>sum+(String(o.status||"").toLowerCase()==="cancelled"?0:(Number(o.total_amount)||0)),0);
+ const dateLabel=now.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+ const report=document.getElementById("salesReport");
+ const dateBox=document.getElementById("salesDate");
+ if(dateBox)dateBox.textContent="Date: "+dateLabel+" • Cancelled orders excluded from sales";
+ if(report)report.innerHTML=`
+  <div class="sales-box"><div class="sales-label">Today's Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
+  <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">${todays.length}</div></div>
+  <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">${pending}</div></div>
+  <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">${delivered}</div></div>
+  <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
 }
 
 async function updateStatus(id){
