@@ -72,6 +72,12 @@ footer a{color:#ffd5ca}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
 .empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
 #message{margin-top:12px;font-weight:bold}
+#coverageMessage{font-size:13px;font-weight:750;margin:9px 0}
+#coverageMessage.ok{color:#16834a}
+#coverageMessage.bad{color:#c62828}
+.delivery-tools{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}
+.delivery-tools button{border:1px solid #e7d6d0;background:#fff7f4;color:#9e302b;border-radius:9px;padding:11px 13px;font-weight:750}
+.delivery-help{font-size:12px;color:#777;margin:8px 0}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){
  .container{padding:12px}.nav{padding:11px 13px}.logo{font-size:18px}
@@ -133,13 +139,23 @@ footer a{color:#ffd5ca}
   <span>Total Amount</span>
   <span>₹<span id="total">0</span></span>
  </div>
- <p class="deliverynote">अपना PIN Code और delivery address भरकर ऑर्डर पूरा करें।</p>
+ <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
  <h3>Delivery Information</h3>
  <div class="checkout">
   <input class="field" id="customerName" placeholder="Your Full Name">
   <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
   <input class="field full" id="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[0-9]{6}" placeholder="Delivery PIN Code (6 digits)">
   <textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
+  <div class="full">
+   <h3>📍 Delivery Address Verification</h3>
+   <p class="delivery-help">अपना सही PIN Code और पूरा घर/गली/मोहल्ले का पता भरें। फिर नीचे Verify Address दबाएँ। Map नहीं दिखेगा।</p>
+   <div class="delivery-tools">
+    <button type="button" onclick="verifyDeliveryAddress()">✓ Verify Address & 5 KM Distance</button>
+    <button type="button" onclick="useMyLocation()">◎ Use Current Location</button>
+   </div>
+   <div id="coverageMessage">अभी पता verify नहीं हुआ है।</div>
+   <p class="delivery-help">डिलीवरी केवल Annapurna Cafe से 5 KM के अंदर उपलब्ध है। Current Location तभी चुनें जब आप delivery वाले पते पर मौजूद हों।</p>
+  </div>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
  <div id="message"></div>
@@ -212,6 +228,124 @@ function safe(value){
  }[c]));
 }
 
+
+// ===== 5 KM DELIVERY CHECK (NO MAP) =====
+// Cafe anchor: Varun Arjun Medical College, NH-30, Banthra, Shahjahanpur 242307.
+// Geocoded once from the official college location. Customer address is geocoded at checkout.
+const CAFE_SEARCH_ADDRESS = "Varun Arjun Medical College, NH-30, Banthra, Shahjahanpur, Uttar Pradesh 242307, India";
+const DELIVERY_RADIUS_METERS = 5000;
+let cafePoint = null;
+let selectedDeliveryPoint = null;
+let addressVerified = false;
+let lastVerifiedAddress = "";
+
+function distanceMeters(a,b){
+ const rad=x=>x*Math.PI/180;
+ const R=6371000;
+ const dLat=rad(b.lat-a.lat), dLon=rad(b.lng-a.lng);
+ const x=Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function setCoverageMessage(text,ok){
+ const el=document.getElementById("coverageMessage");
+ if(!el)return;
+ el.textContent=text;
+ el.className=ok===true?"ok":ok===false?"bad":"";
+}
+
+async function searchAddress(query){
+ const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=in&q="+encodeURIComponent(query);
+ const response=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!response.ok)throw new Error("Address lookup service अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।");
+ const results=await response.json();
+ if(!results.length)throw new Error("यह पता नहीं मिला। PIN Code, मोहल्ला, सड़क और नजदीकी landmark के साथ पता लिखें।");
+ return results[0];
+}
+
+async function geocodeCafe(){
+ const result=await searchAddress(CAFE_SEARCH_ADDRESS);
+ const label=String(result.display_name||"");
+ if(!/banthra|shahjahanpur/i.test(label))throw new Error("Cafe location की पुष्टि नहीं हो सकी।");
+ return {lat:Number(result.lat),lng:Number(result.lon),label};
+}
+
+function currentFullAddress(){
+ const address=document.getElementById("address").value.trim();
+ const pin=document.getElementById("pincode").value.trim();
+ return address+", "+pin+", Shahjahanpur, Uttar Pradesh, India";
+}
+
+async function verifyDeliveryAddress(){
+ const address=document.getElementById("address").value.trim();
+ const pin=document.getElementById("pincode").value.trim();
+ const button=document.querySelector('button[onclick="verifyDeliveryAddress()"]');
+ if(!address||!/^\d{6}$/.test(pin)){
+  addressVerified=false;
+  setCoverageMessage("कृपया पूरा पता और 6 अंकों का PIN Code भरें।",false);return false;
+ }
+ if(!cafePoint){
+  setCoverageMessage("Cafe की location load हो रही है। कुछ सेकंड बाद फिर कोशिश करें।",false);return false;
+ }
+ if(button){button.disabled=true;button.textContent="Checking address...";}
+ addressVerified=false;
+ try{
+  const result=await searchAddress(currentFullAddress());
+  const foundPin=String(result.address?.postcode||"").replace(/\D/g,"");
+  if(foundPin && foundPin!==pin){
+   throw new Error("आपके पते से मिला PIN Code ("+foundPin+") आपके डाले PIN Code ("+pin+") से अलग है। सही PIN और पता भरें।");
+  }
+  selectedDeliveryPoint={lat:Number(result.lat),lng:Number(result.lon)};
+  const meters=distanceMeters(cafePoint,selectedDeliveryPoint);
+  const km=(meters/1000).toFixed(2);
+  if(meters>DELIVERY_RADIUS_METERS){
+   setCoverageMessage("✕ Delivery उपलब्ध नहीं है। यह पता Cafe से "+km+" KM दूर है; सीमा केवल 5 KM है।",false);
+   return false;
+  }
+  lastVerifiedAddress=currentFullAddress();
+  addressVerified=true;
+  setCoverageMessage("✓ Delivery उपलब्ध है! अनुमानित सीधी दूरी "+km+" KM है। आपका पता verify हो गया।",true);
+  return true;
+ }catch(error){
+  selectedDeliveryPoint=null;
+  setCoverageMessage("पता verify नहीं हुआ: "+error.message,false);
+  return false;
+ }finally{
+  if(button){button.disabled=false;button.textContent="✓ Verify Address & 5 KM Distance";}
+ }
+}
+
+function useMyLocation(){
+ if(!navigator.geolocation){setCoverageMessage("इस browser में location सुविधा उपलब्ध नहीं है। Address verify करें।",false);return;}
+ if(!cafePoint){setCoverageMessage("Cafe location load हो रही है। थोड़ी देर बाद कोशिश करें।",false);return;}
+ setCoverageMessage("आपकी current location ली जा रही है...",null);
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  selectedDeliveryPoint={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  const meters=distanceMeters(cafePoint,selectedDeliveryPoint);
+  const km=(meters/1000).toFixed(2);
+  if(meters>DELIVERY_RADIUS_METERS){
+   addressVerified=false;
+   setCoverageMessage("✕ आपकी current location Cafe से "+km+" KM दूर है। 5 KM के बाहर delivery उपलब्ध नहीं है।",false);return;
+  }
+  addressVerified=true;
+  lastVerifiedAddress=currentFullAddress();
+  setCoverageMessage("✓ आपकी current location Cafe से "+km+" KM दूर है। 5 KM के अंदर delivery उपलब्ध है। सुनिश्चित करें कि यही delivery address है।",true);
+ },()=>{
+  addressVerified=false;
+  setCoverageMessage("Location permission नहीं मिली। कृपया पूरा पता भरकर Verify Address दबाएँ।",false);
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+
+// If the customer edits address or PIN after verification, require a fresh check.
+['address','pincode'].forEach(id=>{
+ const el=document.getElementById(id);
+ if(el)el.addEventListener('input',()=>{addressVerified=false;selectedDeliveryPoint=null;setCoverageMessage("पता बदला गया है। Order से पहले दोबारा Verify Address करें।",null);});
+});
+
+geocodeCafe().then(point=>{
+ cafePoint=point;
+ setCoverageMessage("Cafe location तैयार है। अपना PIN Code और पूरा पता भरकर verify करें।",null);
+}).catch(error=>setCoverageMessage("Cafe location error: "+error.message,false));
 
 async function loadMenu(){
  const box=document.getElementById("menu");
@@ -360,6 +494,17 @@ async function placeOrder(){
 
  if(!/^[1-9][0-9]{5}$/.test(pincode)){
   message.textContent="कृपया सही 6 अंकों का PIN Code भरें।";
+  message.style.color="red";
+  return;
+ }
+
+ if(!cafePoint||!selectedDeliveryPoint||!addressVerified||lastVerifiedAddress!==currentFullAddress()){
+  message.textContent="कृपया पहले Verify Address & 5 KM Distance बटन दबाकर पता verify करें।";
+  message.style.color="red";
+  return;
+ }
+ if(distanceMeters(cafePoint,selectedDeliveryPoint)>DELIVERY_RADIUS_METERS){
+  message.textContent="माफ़ कीजिए, delivery केवल Cafe से 5 KM के अंदर उपलब्ध है।";
   message.style.color="red";
   return;
  }
@@ -558,6 +703,7 @@ if(location.hash==="#admin")showAdmin();
 
 loadMenu();
 updateCart();
+
 </script>
 
 </body>
