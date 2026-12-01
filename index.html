@@ -197,6 +197,7 @@ const WHATSAPP="916393039484";
 let products=[];
 let cart=[];
 let category="All";
+let pendingWhatsAppOrderText="";
 
 const foodIcons={
  "Veg Maggi":"🍜",
@@ -447,10 +448,21 @@ async function placeOrder(){
  button.textContent="PLEASE WAIT...";
  message.textContent="Order भेजा जा रहा है...";
 
- const orderText=
- `New Annapurna Cafe Order\nName: ${name}\nPhone: ${phone}\nAddress: ${fullAddress}\n`+
- cart.map(x=>`${x.name} x ${x.quantity} = Rs.${x.price*x.quantity}`).join("\n")+
- `\nTotal: Rs. ${cart.reduce((s,x)=>s+x.price*x.quantity,0)}`;
+ // WhatsApp के लिए केवल plain-text order summary तैयार करें।
+ const orderItemsForWhatsApp=cart.map(x=>({
+  name:String(x.name),
+  quantity:Number(x.quantity),
+  price:Number(x.price)
+ }));
+ const orderTotalForWhatsApp=orderItemsForWhatsApp.reduce((sum,x)=>sum+x.price*x.quantity,0);
+ pendingWhatsAppOrderText=[
+  "New Annapurna Cafe Order",
+  "Name: "+name,
+  "Phone: "+phone,
+  "Address: "+fullAddress,
+  ...orderItemsForWhatsApp.map(x=>x.name+" x "+x.quantity+" = Rs."+x.price*x.quantity),
+  "Total: Rs. "+orderTotalForWhatsApp
+ ].join("\\n");
 
  const items=cart.map(x=>({
   menu_item_id:x.id,
@@ -472,6 +484,7 @@ async function placeOrder(){
 
   const orderId=result.order_id;
   const total=result.total_amount;
+  pendingWhatsAppOrderText += "\\nOrder ID: #"+orderId;
 
   cart=[];
   updateCart();
@@ -481,7 +494,7 @@ async function placeOrder(){
    <h3>🎉 Order Successfully Placed!</h3>
    <p>Your Order ID: #${safe(orderId)}</p>
    <p>Total Amount: ₹${safe(total)}</p>
-   <button class="primary" onclick="sendWhatsApp('${encodeURIComponent(orderText)}')">
+   <button class="primary" onclick="sendOrderWhatsApp()">
     Send Order on WhatsApp
    </button>`;
 
@@ -494,8 +507,15 @@ async function placeOrder(){
  }
 }
 
-function sendWhatsApp(text){
- window.open("https://wa.me/"+WHATSAPP+"?text="+text,"_blank");
+function sendOrderWhatsApp(){
+ // Strictly allow only the plain-text order summary built after a successful order.
+ if(!pendingWhatsAppOrderText || pendingWhatsAppOrderText.includes("<script") ||
+    pendingWhatsAppOrderText.includes("<style") || pendingWhatsAppOrderText.includes("<!DOCTYPE")){
+  alert("Order message तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");
+  return;
+ }
+ const url="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppOrderText);
+ window.open(url,"_blank","noopener");
 }
 
 function showAdmin(){
