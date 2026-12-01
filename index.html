@@ -7,103 +7,83 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+
 :root{
- --red:#e23744;--dark:#202020;--muted:#777;
- --bg:#f8f8f8;--white:#fff;
+ --brand:#e23744;--brand2:#ff6b35;--ink:#202124;--muted:#74777d;
+ --paper:#fff;--bg:#fffaf7;--line:#f0e7e2;--green:#16834a;
+ --shadow:0 10px 28px rgba(40,20,10,.08)
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--dark);font-family:Arial,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
-header{background:white;position:sticky;top:0;z-index:20;box-shadow:0 2px 12px #0002}
-.nav{max-width:1200px;margin:auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:24px;font-weight:900;color:var(--red)}
-.logo span{color:#333}
-.cartbutton,.primary{background:var(--red);color:white;border:0;border-radius:9px;padding:12px 18px;font-weight:bold}
-.container{max-width:1200px;margin:auto;padding:20px}
-.hero{background:linear-gradient(110deg,#fff0e8,#ffe0d6);border-radius:20px;padding:38px 30px;margin:18px 0 25px}
-.hero h1{font-size:34px;margin:0 0 12px}
-.hero p{color:#666}
-.searchbox{background:white;border:1px solid #eee;border-radius:12px;display:flex;align-items:center;padding:0 15px;max-width:700px}
-.searchbox input{border:0;outline:0;width:100%;padding:16px}
-.sectiontitle{font-size:23px;margin:25px 0 15px}
-.categories{display:flex;gap:14px;overflow-x:auto;padding:5px 0 18px}
-.cat{min-width:100px;background:white;border:1px solid #eee;border-radius:14px;padding:13px 12px;text-align:center;font-weight:bold;color:#444}
-.cat .emoji{font-size:29px;display:block;margin-bottom:7px}
-.cat.active{border:2px solid var(--red);color:var(--red)}
+header{background:rgba(255,255,255,.96);position:sticky;top:0;z-index:30;box-shadow:0 2px 18px #32170d12;backdrop-filter:blur(12px)}
+.nav{max-width:1180px;margin:auto;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.logo{font-size:22px;font-weight:900;letter-spacing:-.7px;color:var(--brand)}
+.logo span{color:var(--ink)}
+.cartbutton,.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800;box-shadow:0 5px 14px #e2374433}
+.cartbutton{white-space:nowrap}
+.container{max-width:1180px;margin:auto;padding:18px 20px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#381914 0%,#8c2d23 55%,#e75b35 100%);color:#fff;border-radius:24px;padding:42px 38px;margin:18px 0 25px;box-shadow:var(--shadow)}
+.hero:after{content:"🍔";position:absolute;right:6%;top:5%;font-size:112px;opacity:.18;transform:rotate(-12deg)}
+.hero h1{font-size:clamp(27px,4vw,42px);line-height:1.12;max-width:620px;margin:0 0 12px;letter-spacing:-1px}
+.hero p{color:#ffe6dd;margin:0 0 20px;font-size:16px}
+.searchbox{position:relative;z-index:1;background:#fff;color:#555;border:1px solid #ffffff80;border-radius:13px;display:flex;align-items:center;padding:0 14px;max-width:650px;box-shadow:0 5px 20px #240b0b30}
+.searchbox input{border:0;outline:0;width:100%;padding:16px 12px;color:#222;background:transparent}
+.sectiontitle{font-size:22px;margin:25px 0 14px;letter-spacing:-.4px}
+.categories{display:flex;gap:12px;overflow-x:auto;padding:4px 0 15px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.cat{min-width:94px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:center;font-weight:750;color:#4b4b4b;box-shadow:0 3px 12px #32170d08}
+.cat .emoji{font-size:27px;display:block;margin-bottom:6px}
+.cat.active{border:2px solid var(--brand);background:#fff3f1;color:var(--brand)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.foodcard{background:white;border-radius:15px;overflow:hidden;box-shadow:0 3px 15px #0001}
-.foodimage{height:175px;background:linear-gradient(135deg,#fff0df,#ffe0d2);display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}
+.foodcard{background:#fff;border:1px solid #f2eae6;border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #32170d0b;transition:transform .18s,box-shadow .18s}
+.foodcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.foodimage{height:178px;background:linear-gradient(135deg,#fff0df,#ffe1d6);display:flex;align-items:center;justify-content:center;font-size:68px;overflow:hidden}
 .foodimage img{width:100%;height:100%;object-fit:cover}
 .foodinfo{padding:15px}
-.foodinfo h3{font-size:17px;margin:0 0 8px}
-.foodinfo p{font-size:13px;color:#888;margin:0 0 12px}
+.foodinfo h3{font-size:16px;margin:0 0 7px;line-height:1.3}
+.foodinfo p{font-size:12px;color:var(--muted);margin:0 0 13px}
 .foodbottom{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.price{font-size:19px;font-weight:800}
-.addbutton{background:white;color:var(--red);border:1px solid var(--red);border-radius:8px;padding:9px 17px;font-weight:bold}
-.cardqty{display:flex;align-items:center;gap:12px;border:1px solid var(--red);border-radius:9px;padding:5px 9px;color:var(--red);font-weight:bold}
-.cardqty button{border:0;background:transparent;color:var(--red);font-size:21px;width:22px}
-.cartsection{background:white;border-radius:16px;padding:22px;margin:30px 0;box-shadow:0 3px 15px #0001}
-.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eee}
-.qty button{background:#fff0f0;color:var(--red);border:0;border-radius:6px;padding:7px 11px;font-weight:bold}
+.price{font-size:19px;font-weight:900;color:#202124}
+.addbutton{background:#fff;color:var(--green);border:1px solid #b8dfc8;border-radius:9px;padding:8px 17px;font-weight:900;box-shadow:0 2px 6px #16834a12}
+.addbutton:active{background:#eaf8ef}
+.cardqty{display:flex;align-items:center;gap:10px;border:1px solid #b8dfc8;background:#f2fbf5;border-radius:9px;padding:5px 8px;color:var(--green);font-weight:900}
+.cardqty button{border:0;background:transparent;color:var(--green);font-size:22px;width:22px;line-height:1}
+.cartsection{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin:30px 0;box-shadow:var(--shadow)}
+.cartsection h2{margin-top:0}
+.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #f1ece9}
+.qty button{background:#fff2ef;color:var(--brand);border:0;border-radius:7px;padding:7px 11px;font-weight:900}
 .checkout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
-.field{width:100%;padding:14px;border:1px solid #ddd;border-radius:9px;margin:6px 0}
+.field{width:100%;padding:14px;border:1px solid #e4dedb;border-radius:10px;margin:5px 0;background:#fff;outline:none}
+.field:focus{border-color:var(--brand);box-shadow:0 0 0 3px #e2374415}
 .full{grid-column:1/-1}
-.primary:disabled{opacity:.5;cursor:not-allowed}
-.totalrow{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:18px}
-.deliverynote{color:#777;font-size:13px}
-footer{background:#252525;color:white;text-align:center;padding:30px 15px;margin-top:35px}
-footer a{color:white}
-.floating{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:15;background:var(--red);color:white;border:0;border-radius:40px;padding:15px 25px;font-weight:bold;display:none}
+.primary{width:100%;padding:15px}
+.primary:disabled{opacity:.55;cursor:not-allowed}
+.totalrow{display:flex;justify-content:space-between;font-size:21px;font-weight:900;margin-top:18px;padding-top:14px;border-top:1px dashed #e6d8d1}
+.deliverynote{color:var(--muted);font-size:13px}
+footer{background:#241c1a;color:#fff;text-align:center;padding:30px 15px;margin-top:35px}
+footer a{color:#ffd5ca}
+.floating{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:25;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:40px;padding:14px 24px;font-weight:900;box-shadow:0 8px 24px #a92c2c55;display:none;white-space:nowrap}
 #adminPanel{display:none}
-.admincard{background:white;border-radius:12px;padding:18px;margin:15px 0;box-shadow:0 2px 12px #0001}
-
-.sales-report{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:15px 0}
-.sales-box{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 12px #0001;min-width:0}
-.sales-label{font-size:12px;color:#777;margin-bottom:7px}
-.sales-value{font-size:22px;font-weight:800;color:#202020;overflow-wrap:anywhere}
-.sales-date{font-size:13px;color:#777;margin:5px 0 10px}
-
-.monthly-report{background:#fff;border-radius:12px;padding:16px;margin:18px 0;box-shadow:0 2px 12px #0001}
-
-.report-filter{background:#fff;border-radius:12px;padding:14px;margin:16px 0;box-shadow:0 2px 12px #0001}
-.filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.filter-fields label{display:block;font-size:12px;color:#777;margin-bottom:5px}
-.filter-fields input{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px}
-.filter-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.filter-actions button{padding:10px 13px}
-@media(max-width:600px){.filter-fields{grid-template-columns:1fr}}
-
-.monthly-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-.monthly-box{background:#fafafa;border-radius:10px;padding:12px}
-.monthly-box .sales-value{font-size:20px}
-.chart-title{font-weight:700;margin:18px 0 10px}
-.daily-chart{display:flex;align-items:flex-end;gap:5px;min-height:170px;overflow-x:auto;padding:12px 2px 4px;border-bottom:1px solid #ddd}
-.chart-day{flex:1;min-width:24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:150px;gap:5px}
-.chart-bar{width:100%;max-width:28px;min-height:2px;background:#e23744;border-radius:5px 5px 0 0}
-.chart-day small{font-size:10px;color:#777}
-.chart-amount{font-size:9px;color:#555;white-space:nowrap;max-width:42px;overflow:hidden}
-@media(max-width:600px){.monthly-report{padding:12px}.daily-chart{gap:3px}.chart-day{min-width:20px}.chart-day small{font-size:9px}}
-
-@media(max-width:700px){.sales-report{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-box:first-child{grid-column:1/-1}}
-
+.admincard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:15px 0;box-shadow:var(--shadow)}
 .orderitem{border-top:1px solid #eee;padding:10px 0}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
-.empty{text-align:center;padding:35px;color:#888}
+.empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
 #message{margin-top:12px;font-weight:bold}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){
- .container{padding:13px}.nav{padding:12px}
- .logo{font-size:19px}.hero{padding:25px 18px}
- .hero h1{font-size:25px}
- .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
- .foodimage{height:125px;font-size:49px}
- .foodinfo{padding:11px}.foodinfo h3{font-size:15px}
- .price{font-size:17px}.addbutton{padding:8px 12px}
- .cardqty{gap:8px;padding:4px 6px}
- .checkout{grid-template-columns:1fr}.full{grid-column:auto}
- .floating{display:block}
+@media(max-width:620px){
+ .container{padding:12px}.nav{padding:11px 13px}.logo{font-size:18px}
+ .hero{padding:28px 19px;border-radius:19px}.hero:after{font-size:78px;right:1%;top:4%}
+ .hero h1{font-size:27px;max-width:80%}.hero p{font-size:14px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .foodimage{height:125px;font-size:48px}.foodinfo{padding:11px}
+ .foodinfo h3{font-size:14px}.price{font-size:17px}.addbutton{padding:7px 12px}
+ .cardqty{gap:7px;padding:4px 6px}.checkout{grid-template-columns:1fr}.full{grid-column:auto}
+ .cartsection{padding:16px}.floating{display:block}
 }
+
 </style>
 </head>
 
@@ -121,7 +101,7 @@ footer a{color:white}
 
 <section class="hero">
  <h1>Delicious Food, Delivered Fresh!</h1>
- <p>Fresh Food • Great Mood ❤️</p>
+ <p>Fresh Food • Great Mood ❤️ &nbsp; | &nbsp; Made fresh, served with love</p>
  <div class="searchbox">
   🔍 <input id="search" placeholder="Search for food..." oninput="renderMenu()">
  </div>
@@ -181,40 +161,6 @@ footer a{color:white}
 
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
-  <h3>📊 Daily Sales Report</h3>
-  <div id="salesDate" class="sales-date"></div>
-  <div id="salesReport" class="sales-report">
-   <div class="sales-box"><div class="sales-label">Today's Sales</div><div class="sales-value">₹0</div></div>
-   <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">0</div></div>
-   <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">0</div></div>
-   <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">0</div></div>
-   <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">0</div></div>
-  </div>
-
-  <section class="report-filter">
-   <h3>🗓️ Date-wise Sales Filter & Excel Export</h3>
-   <div class="filter-fields">
-    <div><label for="reportFrom">From Date</label><input type="date" id="reportFrom"></div>
-    <div><label for="reportTo">To Date</label><input type="date" id="reportTo"></div>
-   </div>
-   <div class="filter-actions">
-    <button class="primary" onclick="applySalesDateFilter()">Apply Filter</button>
-    <button class="primary" onclick="resetSalesDateFilter()">Reset</button>
-    <button class="primary" onclick="downloadSalesExcel()">⬇️ Download Excel</button>
-   </div>
-   <div id="dateFilterMessage" class="sales-date">Choose dates to view and export sales.</div>
-  </section>
-  <section class="monthly-report">
-   <h3>📅 Monthly Sales Report</h3>
-   <div id="monthlyReportDate" class="sales-date"></div>
-   <div id="monthlySalesReport" class="monthly-summary">
-    <div class="monthly-box"><div class="sales-label">This Month's Sales</div><div class="sales-value">₹0</div></div>
-    <div class="monthly-box"><div class="sales-label">This Month's Orders</div><div class="sales-value">0</div></div>
-   </div>
-   <div class="chart-title">Daily Sales Chart</div>
-   <div id="monthlyDailyChart" class="daily-chart"><div class="empty">Loading chart...</div></div>
-  </section>
-
   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
   <button class="primary" onclick="adminLogout()">Logout</button>
   <div id="orders"></div>
@@ -223,7 +169,7 @@ footer a{color:white}
 
 <footer>
  <h2>ANNAPURNA CAFE</h2>
- <p>Fresh Food • Great Mood ❤️</p>
+ <p>Fresh Food • Great Mood ❤️ &nbsp; | &nbsp; Made fresh, served with love</p>
  <p>Online Food Ordering</p>
  <a href="#admin">Admin Login</a>
 </footer>
@@ -237,9 +183,6 @@ const WHATSAPP="916393039484";
 let products=[];
 let cart=[];
 let category="All";
-let adminOrders=[];
-let salesFilterFrom="";
-let salesFilterTo="";
 
 const foodIcons={
  "Veg Maggi":"🍜",
@@ -536,12 +479,7 @@ async function loadOrders(){
   return;
  }
 
- adminOrders=data||[];
- renderSalesReport(adminOrders);
-  renderMonthlySalesReport(adminOrders);
-
-
- box.innerHTML=adminOrders.map(o=>{
+ box.innerHTML=(data||[]).map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
 
   return `
@@ -558,8 +496,6 @@ async function loadOrders(){
     <h3>Total: ₹${safe(o.total_amount)}</h3>
     <p>Status: <b>${safe(o.status)}</b></p>
 
-    <button class="primary" onclick="printBill(${Number(o.id)})">🖨️ Print Bill</button>
-
     <select class="statusselect" id="status${o.id}">
      ${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>
       `<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`
@@ -571,168 +507,6 @@ async function loadOrders(){
     </button>
    </div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
-}
-
-
-function renderSalesReport(orders){
- const now=new Date();
- const today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
- const todays=(orders||[]).filter(o=>{
-  if(!o.created_at)return false;
-  const d=new Date(o.created_at);
-  if(Number.isNaN(d.getTime()))return false;
-  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  return key===today;
- });
- const pending=todays.filter(o=>String(o.status||"Pending").toLowerCase()==="pending").length;
- const delivered=todays.filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
- const cancelled=todays.filter(o=>String(o.status||"").toLowerCase()==="cancelled").length;
- const sales=todays.reduce((sum,o)=>sum+(String(o.status||"").toLowerCase()==="cancelled"?0:(Number(o.total_amount)||0)),0);
- const dateLabel=now.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
- const report=document.getElementById("salesReport");
- const dateBox=document.getElementById("salesDate");
- if(dateBox)dateBox.textContent="Date: "+dateLabel+" • Cancelled orders excluded from sales";
- if(report)report.innerHTML=`
-  <div class="sales-box"><div class="sales-label">Today's Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
-  <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">${todays.length}</div></div>
-  <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">${pending}</div></div>
-  <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">${delivered}</div></div>
-  <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
-}
-
-
-
-function getFilteredSalesOrders(){
- const from=salesFilterFrom?new Date(salesFilterFrom+"T00:00:00"):null;
- const to=salesFilterTo?new Date(salesFilterTo+"T23:59:59.999"):null;
- return (adminOrders||[]).filter(o=>{
-  if(!o.created_at)return false;
-  const d=new Date(o.created_at);
-  if(Number.isNaN(d.getTime()))return false;
-  return (!from||d>=from)&&(!to||d<=to);
- });
-}
-
-function applySalesDateFilter(){
- const from=document.getElementById("reportFrom").value;
- const to=document.getElementById("reportTo").value;
- if(from&&to&&from>to){
-  alert("From Date, To Date से बाद की नहीं हो सकती।");
-  return;
- }
- salesFilterFrom=from;
- salesFilterTo=to;
- const selected=getFilteredSalesOrders();
- renderFilteredSalesSummary(selected);
- const msg=document.getElementById("dateFilterMessage");
- if(msg)msg.textContent="Selected period: "+(from||"Beginning")+" to "+(to||"Today")+" • "+selected.length+" orders";
-}
-
-function resetSalesDateFilter(){
- salesFilterFrom="";
- salesFilterTo="";
- document.getElementById("reportFrom").value="";
- document.getElementById("reportTo").value="";
- renderFilteredSalesSummary(adminOrders);
- const msg=document.getElementById("dateFilterMessage");
- if(msg)msg.textContent="Showing all available orders.";
-}
-
-function renderFilteredSalesSummary(orders){
- const count=(orders||[]).length;
- const cancelled=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="cancelled").length;
- const sales=(orders||[]).reduce((sum,o)=>sum+(String(o.status||"").toLowerCase()==="cancelled"?0:(Number(o.total_amount)||0)),0);
- const pending=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="pending").length;
- const delivered=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
- const report=document.getElementById("salesReport");
- if(report)report.innerHTML=`
-  <div class="sales-box"><div class="sales-label">Selected Period Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
-  <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">${count}</div></div>
-  <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">${pending}</div></div>
-  <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">${delivered}</div></div>
-  <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
- const summary=document.getElementById("monthlySalesReport");
- if(summary)summary.innerHTML=`
-  <div class="monthly-box"><div class="sales-label">Selected Period Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
-  <div class="monthly-box"><div class="sales-label">Selected Period Orders</div><div class="sales-value">${count}</div></div>`;
- const chart=document.getElementById("monthlyDailyChart");
- if(chart){
-  const totals={};
-  (orders||[]).filter(o=>String(o.status||"").toLowerCase()!=="cancelled").forEach(o=>{
-   const d=new Date(o.created_at);
-   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-   totals[key]=(totals[key]||0)+(Number(o.total_amount)||0);
-  });
-  const keys=Object.keys(totals).sort();
-  const max=Math.max(1,...keys.map(k=>totals[k]));
-  chart.innerHTML=keys.length?keys.map(k=>{
-   const amount=totals[k],day=Number(k.slice(8));
-   const height=Math.max(5,amount/max*112);
-   return `<div class="chart-day" title="${k}: ₹${amount.toFixed(2)}"><div class="chart-amount">₹${Math.round(amount)}</div><div class="chart-bar" style="height:${height}px"></div><small>${day}</small></div>`;
-  }).join(""):'<div class="empty">No sales in selected period.</div>';
- }
-}
-
-function csvCell(value){
- return '"'+String(value??"").replace(/"/g,'""')+'"';
-}
-
-function downloadSalesExcel(){
- const orders=getFilteredSalesOrders();
- if(!orders.length){
-  alert("चुनी गई तारीखों में कोई ऑर्डर नहीं मिला।");
-  return;
- }
- const rows=[["Order ID","Date","Customer Name","Phone","Address","Items","Status","Total Amount"]];
- orders.forEach(o=>{
-  const items=(o.order_items||[]).map(i=>`${i.item_name} x ${i.quantity} @ Rs.${i.price}`).join("; ");
-  rows.push([o.id,o.created_at?new Date(o.created_at).toLocaleString("en-IN"):"",o.customer_name,o.phone,o.address,items,o.status,o.total_amount]);
- });
- const csv="\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
- const url=URL.createObjectURL(blob);
- const link=document.createElement("a");
- link.href=url;
- link.download="Annapurna-Cafe-Sales-"+(salesFilterFrom||"all")+"-to-"+(salesFilterTo||"all")+".csv";
- document.body.appendChild(link);
- link.click();
- link.remove();
- URL.revokeObjectURL(url);
-}
-
-function renderMonthlySalesReport(orders){
- const now=new Date(), year=now.getFullYear(), month=now.getMonth();
- const monthName=now.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
- const monthOrders=(orders||[]).filter(o=>{
-  if(!o.created_at)return false;
-  const d=new Date(o.created_at);
-  return !Number.isNaN(d.getTime())&&d.getFullYear()===year&&d.getMonth()===month;
- });
- const validSalesOrders=monthOrders.filter(o=>String(o.status||"").toLowerCase()!=="cancelled");
- const totalSales=validSalesOrders.reduce((sum,o)=>sum+(Number(o.total_amount)||0),0);
- const dateBox=document.getElementById("monthlyReportDate");
- const summary=document.getElementById("monthlySalesReport");
- if(dateBox)dateBox.textContent=monthName+" • Cancelled orders excluded from sales";
- if(summary)summary.innerHTML=`
-  <div class="monthly-box"><div class="sales-label">This Month's Sales</div><div class="sales-value">₹${totalSales.toFixed(2)}</div></div>
-  <div class="monthly-box"><div class="sales-label">This Month's Orders</div><div class="sales-value">${monthOrders.length}</div></div>`;
-
- const daysInMonth=new Date(year,month+1,0).getDate();
- const dailyTotals=Array(daysInMonth).fill(0);
- validSalesOrders.forEach(o=>{
-  const d=new Date(o.created_at);
-  if(!Number.isNaN(d.getTime()))dailyTotals[d.getDate()-1]+=Number(o.total_amount)||0;
- });
- const maxValue=Math.max(...dailyTotals,1);
- const chart=document.getElementById("monthlyDailyChart");
- if(chart)chart.innerHTML=dailyTotals.map((amount,index)=>{
-  const height=amount>0?Math.max(5,(amount/maxValue)*112):2;
-  return `<div class="chart-day" title="${index+1} ${monthName}: ₹${amount.toFixed(2)}">
-   <div class="chart-amount">${amount>0?"₹"+Math.round(amount):""}</div>
-   <div class="chart-bar" style="height:${height}px"></div>
-   <small>${index+1}</small>
-  </div>`;
- }).join("");
 }
 
 async function updateStatus(id){
@@ -762,65 +536,6 @@ async function updateStatus(id){
   button.disabled=false;
   button.textContent="Update Status";
  }
-}
-
-
-function printBill(id){
- const order=adminOrders.find(o=>Number(o.id)===Number(id));
- if(!order){alert("Order details नहीं मिले। पहले Refresh Orders करें।");return;}
- const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
- const rows=(order.order_items||[]).map(item=>{
-  const qty=Number(item.quantity)||0, price=Number(item.price)||0;
-  return `<tr><td>${esc(item.item_name)}</td><td class="center">${qty}</td><td class="right">₹${price.toFixed(2)}</td><td class="right">₹${(qty*price).toFixed(2)}</td></tr>`;
- }).join("");
- const date=order.created_at?new Date(order.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
- const bill=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Annapurna Cafe Bill #${esc(order.id)}</title>
- <style>
- *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#222;margin:0;padding:22px}
- @page{size:auto;margin:10mm}
- .bill{width:100%;max-width:760px;margin:0 auto}
- .head{text-align:center;border-bottom:2px dashed #777;padding-bottom:12px}
- h1{margin:0 0 5px;font-size:26px;color:#d92f3e}.sub{font-size:13px;color:#555}
- .meta{display:flex;justify-content:space-between;gap:12px;margin:14px 0}
- .customer{line-height:1.65;margin-bottom:14px;overflow-wrap:anywhere}
- table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
- th,td{padding:10px 6px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
- th{background:#f3f3f3;text-align:left}
- th:first-child,td:first-child{width:46%}
- th:nth-child(2),td:nth-child(2){width:12%}
- th:nth-child(3),td:nth-child(3){width:20%}
- th:nth-child(4),td:nth-child(4){width:22%}
- .right{text-align:right}.center{text-align:center}
- .total{display:flex;justify-content:space-between;gap:10px;font-size:20px;font-weight:bold;margin-top:16px;padding-top:12px;border-top:2px solid #222}
- .status{margin-top:12px;font-size:13px}
- .thanks{text-align:center;margin-top:24px;padding-top:14px;border-top:1px dashed #777;font-weight:bold}
- .print{text-align:center;margin:18px 0}
- .print button{padding:10px 22px;background:#d92f3e;color:white;border:0;border-radius:6px;font-size:15px}
- @media(max-width:480px){body{padding:12px}.meta{font-size:12px}h1{font-size:23px}table{font-size:12px}th,td{padding:8px 3px}}
- @media print{
-   body{padding:0;font-size:12pt}
-   .print{display:none}
-   .bill{width:100%;max-width:none;margin:0}
-   h1{font-size:22pt}
-   table{font-size:11pt}
-   th,td{padding:7px 5px}
-   .total{font-size:17pt}
- }
- </style></head><body><div class="bill">
- <div class="head"><h1>🍽️ ANNAPURNA CAFE</h1><div class="sub">Fresh Food • Great Mood ❤️</div><div class="sub">ORDER BILL / INVOICE</div></div>
- <div class="meta"><strong>Order #${esc(order.id)}</strong><span>${esc(date)}</span></div>
- <div class="customer"><strong>Customer:</strong> ${esc(order.customer_name)}<br><strong>Mobile:</strong> ${esc(order.phone)}<br><strong>Address:</strong> ${esc(order.address)}</div>
- <table><thead><tr><th>Item</th><th class="center">Qty</th><th class="right">Rate</th><th class="right">Amount</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No item details</td></tr>'}</tbody></table>
- <div class="total"><span>Total Amount</span><span>₹${Number(order.total_amount||0).toFixed(2)}</span></div>
- <div class="status">Order Status: <strong>${esc(order.status||"Pending")}</strong></div>
- <div class="thanks">Thank you for ordering!<br><span class="sub">Visit Again • Annapurna Cafe</span></div>
- <div class="print"><button onclick="window.print()">Print Bill</button></div>
- </div></body></html>`;
- const frame=document.createElement("iframe");
- frame.style.position="fixed";frame.style.width="0";frame.style.height="0";frame.style.border="0";frame.style.right="0";frame.style.bottom="0";
- document.body.appendChild(frame);
- const doc=frame.contentWindow.document;doc.open();doc.write(bill);doc.close();
- frame.contentWindow.focus();setTimeout(()=>frame.contentWindow.print(),300);setTimeout(()=>frame.remove(),60000);
 }
 
 async function adminLogout(){
