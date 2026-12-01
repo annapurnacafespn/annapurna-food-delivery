@@ -65,6 +65,15 @@ footer a{color:white}
 .sales-date{font-size:13px;color:#777;margin:5px 0 10px}
 
 .monthly-report{background:#fff;border-radius:12px;padding:16px;margin:18px 0;box-shadow:0 2px 12px #0001}
+
+.report-filter{background:#fff;border-radius:12px;padding:14px;margin:16px 0;box-shadow:0 2px 12px #0001}
+.filter-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filter-fields label{display:block;font-size:12px;color:#777;margin-bottom:5px}
+.filter-fields input{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px}
+.filter-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.filter-actions button{padding:10px 13px}
+@media(max-width:600px){.filter-fields{grid-template-columns:1fr}}
+
 .monthly-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .monthly-box{background:#fafafa;border-radius:10px;padding:12px}
 .monthly-box .sales-value{font-size:20px}
@@ -182,6 +191,19 @@ footer a{color:white}
    <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">0</div></div>
   </div>
 
+  <section class="report-filter">
+   <h3>🗓️ Date-wise Sales Filter & Excel Export</h3>
+   <div class="filter-fields">
+    <div><label for="reportFrom">From Date</label><input type="date" id="reportFrom"></div>
+    <div><label for="reportTo">To Date</label><input type="date" id="reportTo"></div>
+   </div>
+   <div class="filter-actions">
+    <button class="primary" onclick="applySalesDateFilter()">Apply Filter</button>
+    <button class="primary" onclick="resetSalesDateFilter()">Reset</button>
+    <button class="primary" onclick="downloadSalesExcel()">⬇️ Download Excel</button>
+   </div>
+   <div id="dateFilterMessage" class="sales-date">Choose dates to view and export sales.</div>
+  </section>
   <section class="monthly-report">
    <h3>📅 Monthly Sales Report</h3>
    <div id="monthlyReportDate" class="sales-date"></div>
@@ -216,6 +238,8 @@ let products=[];
 let cart=[];
 let category="All";
 let adminOrders=[];
+let salesFilterFrom="";
+let salesFilterTo="";
 
 const foodIcons={
  "Veg Maggi":"🍜",
@@ -576,6 +600,105 @@ function renderSalesReport(orders){
   <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
 }
 
+
+
+function getFilteredSalesOrders(){
+ const from=salesFilterFrom?new Date(salesFilterFrom+"T00:00:00"):null;
+ const to=salesFilterTo?new Date(salesFilterTo+"T23:59:59.999"):null;
+ return (adminOrders||[]).filter(o=>{
+  if(!o.created_at)return false;
+  const d=new Date(o.created_at);
+  if(Number.isNaN(d.getTime()))return false;
+  return (!from||d>=from)&&(!to||d<=to);
+ });
+}
+
+function applySalesDateFilter(){
+ const from=document.getElementById("reportFrom").value;
+ const to=document.getElementById("reportTo").value;
+ if(from&&to&&from>to){
+  alert("From Date, To Date से बाद की नहीं हो सकती।");
+  return;
+ }
+ salesFilterFrom=from;
+ salesFilterTo=to;
+ const selected=getFilteredSalesOrders();
+ renderFilteredSalesSummary(selected);
+ const msg=document.getElementById("dateFilterMessage");
+ if(msg)msg.textContent="Selected period: "+(from||"Beginning")+" to "+(to||"Today")+" • "+selected.length+" orders";
+}
+
+function resetSalesDateFilter(){
+ salesFilterFrom="";
+ salesFilterTo="";
+ document.getElementById("reportFrom").value="";
+ document.getElementById("reportTo").value="";
+ renderFilteredSalesSummary(adminOrders);
+ const msg=document.getElementById("dateFilterMessage");
+ if(msg)msg.textContent="Showing all available orders.";
+}
+
+function renderFilteredSalesSummary(orders){
+ const count=(orders||[]).length;
+ const cancelled=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="cancelled").length;
+ const sales=(orders||[]).reduce((sum,o)=>sum+(String(o.status||"").toLowerCase()==="cancelled"?0:(Number(o.total_amount)||0)),0);
+ const pending=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="pending").length;
+ const delivered=(orders||[]).filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
+ const report=document.getElementById("salesReport");
+ if(report)report.innerHTML=`
+  <div class="sales-box"><div class="sales-label">Selected Period Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
+  <div class="sales-box"><div class="sales-label">Total Orders</div><div class="sales-value">${count}</div></div>
+  <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">${pending}</div></div>
+  <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">${delivered}</div></div>
+  <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
+ const summary=document.getElementById("monthlySalesReport");
+ if(summary)summary.innerHTML=`
+  <div class="monthly-box"><div class="sales-label">Selected Period Sales</div><div class="sales-value">₹${sales.toFixed(2)}</div></div>
+  <div class="monthly-box"><div class="sales-label">Selected Period Orders</div><div class="sales-value">${count}</div></div>`;
+ const chart=document.getElementById("monthlyDailyChart");
+ if(chart){
+  const totals={};
+  (orders||[]).filter(o=>String(o.status||"").toLowerCase()!=="cancelled").forEach(o=>{
+   const d=new Date(o.created_at);
+   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+   totals[key]=(totals[key]||0)+(Number(o.total_amount)||0);
+  });
+  const keys=Object.keys(totals).sort();
+  const max=Math.max(1,...keys.map(k=>totals[k]));
+  chart.innerHTML=keys.length?keys.map(k=>{
+   const amount=totals[k],day=Number(k.slice(8));
+   const height=Math.max(5,amount/max*112);
+   return `<div class="chart-day" title="${k}: ₹${amount.toFixed(2)}"><div class="chart-amount">₹${Math.round(amount)}</div><div class="chart-bar" style="height:${height}px"></div><small>${day}</small></div>`;
+  }).join(""):'<div class="empty">No sales in selected period.</div>';
+ }
+}
+
+function csvCell(value){
+ return '"'+String(value??"").replace(/"/g,'""')+'"';
+}
+
+function downloadSalesExcel(){
+ const orders=getFilteredSalesOrders();
+ if(!orders.length){
+  alert("चुनी गई तारीखों में कोई ऑर्डर नहीं मिला।");
+  return;
+ }
+ const rows=[["Order ID","Date","Customer Name","Phone","Address","Items","Status","Total Amount"]];
+ orders.forEach(o=>{
+  const items=(o.order_items||[]).map(i=>`${i.item_name} x ${i.quantity} @ Rs.${i.price}`).join("; ");
+  rows.push([o.id,o.created_at?new Date(o.created_at).toLocaleString("en-IN"):"",o.customer_name,o.phone,o.address,items,o.status,o.total_amount]);
+ });
+ const csv="\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="Annapurna-Cafe-Sales-"+(salesFilterFrom||"all")+"-to-"+(salesFilterTo||"all")+".csv";
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+}
 
 function renderMonthlySalesReport(orders){
  const now=new Date(), year=now.getFullYear(), month=now.getMonth();
