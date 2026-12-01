@@ -63,6 +63,19 @@ footer a{color:white}
 .sales-label{font-size:12px;color:#777;margin-bottom:7px}
 .sales-value{font-size:22px;font-weight:800;color:#202020;overflow-wrap:anywhere}
 .sales-date{font-size:13px;color:#777;margin:5px 0 10px}
+
+.monthly-report{background:#fff;border-radius:12px;padding:16px;margin:18px 0;box-shadow:0 2px 12px #0001}
+.monthly-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.monthly-box{background:#fafafa;border-radius:10px;padding:12px}
+.monthly-box .sales-value{font-size:20px}
+.chart-title{font-weight:700;margin:18px 0 10px}
+.daily-chart{display:flex;align-items:flex-end;gap:5px;min-height:170px;overflow-x:auto;padding:12px 2px 4px;border-bottom:1px solid #ddd}
+.chart-day{flex:1;min-width:24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:150px;gap:5px}
+.chart-bar{width:100%;max-width:28px;min-height:2px;background:#e23744;border-radius:5px 5px 0 0}
+.chart-day small{font-size:10px;color:#777}
+.chart-amount{font-size:9px;color:#555;white-space:nowrap;max-width:42px;overflow:hidden}
+@media(max-width:600px){.monthly-report{padding:12px}.daily-chart{gap:3px}.chart-day{min-width:20px}.chart-day small{font-size:9px}}
+
 @media(max-width:700px){.sales-report{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-box:first-child{grid-column:1/-1}}
 
 .orderitem{border-top:1px solid #eee;padding:10px 0}
@@ -168,6 +181,17 @@ footer a{color:white}
    <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">0</div></div>
    <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">0</div></div>
   </div>
+
+  <section class="monthly-report">
+   <h3>📅 Monthly Sales Report</h3>
+   <div id="monthlyReportDate" class="sales-date"></div>
+   <div id="monthlySalesReport" class="monthly-summary">
+    <div class="monthly-box"><div class="sales-label">This Month's Sales</div><div class="sales-value">₹0</div></div>
+    <div class="monthly-box"><div class="sales-label">This Month's Orders</div><div class="sales-value">0</div></div>
+   </div>
+   <div class="chart-title">Daily Sales Chart</div>
+   <div id="monthlyDailyChart" class="daily-chart"><div class="empty">Loading chart...</div></div>
+  </section>
 
   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
   <button class="primary" onclick="adminLogout()">Logout</button>
@@ -490,6 +514,7 @@ async function loadOrders(){
 
  adminOrders=data||[];
  renderSalesReport(adminOrders);
+  renderMonthlySalesReport(adminOrders);
 
 
  box.innerHTML=adminOrders.map(o=>{
@@ -549,6 +574,42 @@ function renderSalesReport(orders){
   <div class="sales-box"><div class="sales-label">Pending Orders</div><div class="sales-value">${pending}</div></div>
   <div class="sales-box"><div class="sales-label">Delivered Orders</div><div class="sales-value">${delivered}</div></div>
   <div class="sales-box"><div class="sales-label">Cancelled Orders</div><div class="sales-value">${cancelled}</div></div>`;
+}
+
+
+function renderMonthlySalesReport(orders){
+ const now=new Date(), year=now.getFullYear(), month=now.getMonth();
+ const monthName=now.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const monthOrders=(orders||[]).filter(o=>{
+  if(!o.created_at)return false;
+  const d=new Date(o.created_at);
+  return !Number.isNaN(d.getTime())&&d.getFullYear()===year&&d.getMonth()===month;
+ });
+ const validSalesOrders=monthOrders.filter(o=>String(o.status||"").toLowerCase()!=="cancelled");
+ const totalSales=validSalesOrders.reduce((sum,o)=>sum+(Number(o.total_amount)||0),0);
+ const dateBox=document.getElementById("monthlyReportDate");
+ const summary=document.getElementById("monthlySalesReport");
+ if(dateBox)dateBox.textContent=monthName+" • Cancelled orders excluded from sales";
+ if(summary)summary.innerHTML=`
+  <div class="monthly-box"><div class="sales-label">This Month's Sales</div><div class="sales-value">₹${totalSales.toFixed(2)}</div></div>
+  <div class="monthly-box"><div class="sales-label">This Month's Orders</div><div class="sales-value">${monthOrders.length}</div></div>`;
+
+ const daysInMonth=new Date(year,month+1,0).getDate();
+ const dailyTotals=Array(daysInMonth).fill(0);
+ validSalesOrders.forEach(o=>{
+  const d=new Date(o.created_at);
+  if(!Number.isNaN(d.getTime()))dailyTotals[d.getDate()-1]+=Number(o.total_amount)||0;
+ });
+ const maxValue=Math.max(...dailyTotals,1);
+ const chart=document.getElementById("monthlyDailyChart");
+ if(chart)chart.innerHTML=dailyTotals.map((amount,index)=>{
+  const height=amount>0?Math.max(5,(amount/maxValue)*112):2;
+  return `<div class="chart-day" title="${index+1} ${monthName}: ₹${amount.toFixed(2)}">
+   <div class="chart-amount">${amount>0?"₹"+Math.round(amount):""}</div>
+   <div class="chart-bar" style="height:${height}px"></div>
+   <small>${index+1}</small>
+  </div>`;
+ }).join("");
 }
 
 async function updateStatus(id){
