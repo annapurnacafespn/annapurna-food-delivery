@@ -147,7 +147,8 @@ footer a{color:#ffd5ca}
  <div class="checkout">
   <input class="field" id="customerName" placeholder="Your Full Name">
   <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
-  <textarea class="field full" id="address" rows="3" placeholder="Complete Delivery Address"></textarea>
+  <input class="field full" id="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[0-9]{6}" placeholder="Delivery PIN Code (6 digits)">
+  <textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
   <div class="full">
    <h3>📍 Select Delivery Location</h3>
    <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 5 km के अंदर delivery उपलब्ध है।</p>
@@ -477,18 +478,26 @@ function goCart(){
 async function placeOrder(){
  const name=document.getElementById("customerName").value.trim();
  const phone=document.getElementById("phone").value.trim();
+ const pincode=document.getElementById("pincode").value.trim();
  const address=document.getElementById("address").value.trim();
+ const fullAddress=address+"\nPIN Code: "+pincode;
  const message=document.getElementById("message");
  const button=document.getElementById("orderButton");
 
- if(!name||!phone||!address){
-  message.textContent="कृपया नाम, मोबाइल और पता भरें।";
+ if(!name||!phone||!address||!pincode){
+  message.textContent="कृपया नाम, मोबाइल, PIN Code और पूरा पता भरें।";
   message.style.color="red";
   return;
  }
 
  if(!/^[6-9]\d{9}$/.test(phone)){
   message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";
+  message.style.color="red";
+  return;
+ }
+
+ if(!/^[1-9][0-9]{5}$/.test(pincode)){
+  message.textContent="कृपया सही 6 अंकों का PIN Code भरें।";
   message.style.color="red";
   return;
  }
@@ -515,7 +524,7 @@ async function placeOrder(){
  message.textContent="Order भेजा जा रहा है...";
 
  const orderText=
- `New Annapurna Cafe Order\nName: ${name}\nPhone: ${phone}\nAddress: ${address}\n`+
+ `New Annapurna Cafe Order\nName: ${name}\nPhone: ${phone}\nAddress: ${fullAddress}\n`+
  cart.map(x=>`${x.name} x ${x.quantity} = Rs.${x.price*x.quantity}`).join("\n")+
  `\nTotal: Rs. ${cart.reduce((s,x)=>s+x.price*x.quantity,0)}`;
 
@@ -528,7 +537,7 @@ async function placeOrder(){
   const {data,error}=await db.rpc("place_customer_order",{
    p_customer_name:name,
    p_phone:phone,
-   p_address:address,
+   p_address:fullAddress,
    p_items:items
   });
 
