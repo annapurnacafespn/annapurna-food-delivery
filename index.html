@@ -2,108 +2,200 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#241c1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Annapurna Cafe">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Annapurna Cafe | Order Food Online</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{--brand:#e23744;--brand2:#ff6b35;--ink:#202124;--muted:#74777d;--paper:#fff;--bg:#fffaf7;--line:#f0e7e2;--green:#16834a;--shadow:0 10px 28px rgba(40,20,10,.08)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 button,input,textarea,select{font:inherit}button{cursor:pointer}
-header{background:rgba(255,255,255,.96);position:sticky;top:0;z-index:30;box-shadow:0 2px 18px #32170d12;backdrop-filter:blur(12px)}
-.nav{max-width:1180px;margin:auto;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.logo{font-size:22px;font-weight:900;letter-spacing:-.7px;color:var(--brand)}.logo span{color:var(--ink)}
+header{background:rgba(255,255,255,.97);position:sticky;top:0;z-index:30;box-shadow:0 2px 18px #32170d12;backdrop-filter:blur(12px)}
+.nav{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brandmark{display:flex;align-items:center;gap:10px;min-width:0}
+.brandmark img{width:44px;height:44px;object-fit:contain;border-radius:50%}
+.logo{font-size:21px;font-weight:900;letter-spacing:-.7px;color:var(--brand);white-space:nowrap}
+.logo span{color:var(--ink)}
 .cartbutton,.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800;box-shadow:0 5px 14px #e2374433}
-.cartbutton{white-space:nowrap}.container{max-width:1180px;margin:auto;padding:18px 20px}
+.cartbutton{white-space:nowrap}
+.container{max-width:1180px;margin:auto;padding:18px 20px}
 .hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#381914 0%,#8c2d23 55%,#e75b35 100%);color:#fff;border-radius:24px;padding:42px 38px;margin:18px 0 25px;box-shadow:var(--shadow)}
 .hero:after{content:"🍔";position:absolute;right:6%;top:5%;font-size:112px;opacity:.18;transform:rotate(-12deg)}
 .hero h1{font-size:clamp(27px,4vw,42px);line-height:1.12;max-width:620px;margin:0 0 12px;letter-spacing:-1px}
-.hero p{color:#ffe6dd;margin:0 0 20px;font-size:16px}.searchbox{position:relative;z-index:1;background:#fff;color:#555;border:1px solid #ffffff80;border-radius:13px;display:flex;align-items:center;padding:0 14px;max-width:650px;box-shadow:0 5px 20px #240b0b30}
+.hero p{color:#ffe6dd;margin:0 0 20px;font-size:16px}
+.searchbox{position:relative;z-index:1;background:#fff;color:#555;border:1px solid #ffffff80;border-radius:13px;display:flex;align-items:center;padding:0 14px;max-width:650px;box-shadow:0 5px 20px #240b0b30}
 .searchbox input{border:0;outline:0;width:100%;padding:16px 12px;color:#222;background:transparent}
-.sectiontitle{font-size:22px;margin:25px 0 14px;letter-spacing:-.4px}.categories{display:flex;gap:12px;overflow-x:auto;padding:4px 0 15px;scrollbar-width:none}.categories::-webkit-scrollbar{display:none}
+.sectiontitle{font-size:22px;margin:25px 0 14px;letter-spacing:-.4px}
+.categories{display:flex;gap:12px;overflow-x:auto;padding:4px 0 15px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
 .cat{min-width:94px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:center;font-weight:750;color:#4b4b4b;box-shadow:0 3px 12px #32170d08}
-.cat .emoji{font-size:27px;display:block;margin-bottom:6px}.cat.active{border:2px solid var(--brand);background:#fff3f1;color:var(--brand)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.foodcard{background:#fff;border:1px solid #f2eae6;border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #32170d0b;transition:transform .18s,box-shadow .18s}
-.foodcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.foodimage{height:178px;background:linear-gradient(135deg,#fff0df,#ffe1d6);display:flex;align-items:center;justify-content:center;font-size:68px;overflow:hidden}
-.foodimage img{width:100%;height:100%;object-fit:cover}.foodinfo{padding:15px}.foodinfo h3{font-size:16px;margin:0 0 7px;line-height:1.3}.foodinfo p{font-size:12px;color:var(--muted);margin:0 0 13px}
-.foodbottom{display:flex;justify-content:space-between;align-items:center;gap:8px}.price{font-size:19px;font-weight:900;color:#202124}.addbutton{background:#fff;color:var(--green);border:1px solid #b8dfc8;border-radius:9px;padding:8px 17px;font-weight:900;box-shadow:0 2px 6px #16834a12}
-.addbutton:active{background:#eaf8ef}.cardqty{display:flex;align-items:center;gap:10px;border:1px solid #b8dfc8;background:#f2fbf5;border-radius:9px;padding:5px 8px;color:var(--green);font-weight:900}
+.cat .emoji{font-size:27px;display:block;margin-bottom:6px}
+.cat.active{border:2px solid var(--brand);background:#fff3f1;color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.foodcard{background:#fff;border:1px solid #f2eae6;border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #32170d0b;transition:transform .18s,box-shadow .18s}
+.foodcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.foodimage{height:178px;background:linear-gradient(135deg,#fff0df,#ffe1d6);display:flex;align-items:center;justify-content:center;font-size:68px;overflow:hidden}
+.foodimage img{width:100%;height:100%;object-fit:cover}
+.foodinfo{padding:15px}.foodinfo h3{font-size:16px;margin:0 0 7px;line-height:1.3}
+.foodinfo p{font-size:12px;color:var(--muted);margin:0 0 13px}
+.foodbottom{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price{font-size:19px;font-weight:900;color:#202124}
+.addbutton{background:#fff;color:var(--green);border:1px solid #b8dfc8;border-radius:9px;padding:8px 17px;font-weight:900;box-shadow:0 2px 6px #16834a12}
+.cardqty{display:flex;align-items:center;gap:10px;border:1px solid #b8dfc8;background:#f2fbf5;border-radius:9px;padding:5px 8px;color:var(--green);font-weight:900}
 .cardqty button{border:0;background:transparent;color:var(--green);font-size:22px;width:22px;line-height:1}
-.cartsection{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin:30px 0;box-shadow:var(--shadow)}.cartsection h2{margin-top:0}
-.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #f1ece9}.qty button{background:#fff2ef;color:var(--brand);border:0;border-radius:7px;padding:7px 11px;font-weight:900}
-.checkout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.field{width:100%;padding:14px;border:1px solid #e4dedb;border-radius:10px;margin:5px 0;background:#fff;outline:none}
-.field:focus{border-color:var(--brand);box-shadow:0 0 0 3px #e2374415}.full{grid-column:1/-1}.primary{width:100%;padding:15px}.primary:disabled{opacity:.55;cursor:not-allowed}
+.cartsection{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin:30px 0;box-shadow:var(--shadow)}
+.cartsection h2{margin-top:0}
+.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #f1ece9}
+.qty button{background:#fff2ef;color:var(--brand);border:0;border-radius:7px;padding:7px 11px;font-weight:900}
+.checkout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.field{width:100%;padding:14px;border:1px solid #e4dedb;border-radius:10px;margin:5px 0;background:#fff;outline:none}
+.field:focus{border-color:var(--brand);box-shadow:0 0 0 3px #e2374415}
+.full{grid-column:1/-1}.primary{width:100%;padding:15px}.primary:disabled{opacity:.55;cursor:not-allowed}
 .totalrow{display:flex;justify-content:space-between;font-size:21px;font-weight:900;margin-top:18px;padding-top:14px;border-top:1px dashed #e6d8d1}
-.deliverynote{color:var(--muted);font-size:13px}footer{background:#241c1a;color:#fff;text-align:center;padding:30px 15px;margin-top:35px}footer a{color:#ffd5ca}
+.deliverynote{color:var(--muted);font-size:13px}
+footer{background:#241c1a;color:#fff;text-align:center;padding:30px 15px;margin-top:35px}
+footer img{width:90px;height:90px;object-fit:contain;border-radius:50%;margin-bottom:8px}
+footer a{color:#ffd5ca}
 .floating{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:25;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:40px;padding:14px 24px;font-weight:900;box-shadow:0 8px 24px #a92c2c55;display:none;white-space:nowrap}
-#adminPanel{display:none}.admincard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:15px 0;box-shadow:var(--shadow)}
-.orderitem{border-top:1px solid #eee;padding:10px 0}.statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
-.empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}#message{margin-top:12px;font-weight:bold}
-#coverageMessage{font-size:13px;font-weight:750;margin:9px 0}#coverageMessage.ok{color:#16834a}#coverageMessage.bad{color:#c62828}
-.pin-row{grid-column:1/-1;display:flex;align-items:center;gap:8px}.pin-row .field{flex:1;min-width:0;margin:5px 0}
+#adminPanel{display:none}
+.admincard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:15px 0;box-shadow:var(--shadow)}
+.orderitem{border-top:1px solid #eee;padding:10px 0}
+.statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
+.empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
+#message{margin-top:12px;font-weight:bold}
+#coverageMessage{font-size:13px;font-weight:750;margin:9px 0}
+#coverageMessage.ok{color:#16834a}#coverageMessage.bad{color:#c62828}
+.pin-row{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.pin-row .field{flex:1;min-width:0;margin:5px 0}
 .pin-verify{flex:0 0 auto;border:0;border-radius:10px;padding:14px 16px;background:var(--green);color:#fff;font-weight:800;white-space:nowrap}
-.pin-verify:disabled{opacity:.6;cursor:wait}.delivery-help{font-size:12px;color:#777;margin:5px 0}
-.live-status{font-size:13px;font-weight:800;margin:8px 0 12px;color:var(--green)}
-.alert-enabled{background:#16834a!important}.admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pin-verify:disabled{opacity:.6;cursor:wait}
+.admin-live{font-weight:800;color:#16834a;margin:12px 0}
+.admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.soundbutton{background:#16834a;color:white;border:0;border-radius:10px;padding:13px;font-weight:800;width:100%;margin:10px 0}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:620px){.container{padding:12px}.nav{padding:11px 13px}.logo{font-size:18px}.hero{padding:28px 19px;border-radius:19px}.hero:after{font-size:78px;right:1%;top:4%}.hero h1{font-size:27px;max-width:80%}.hero p{font-size:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.foodimage{height:125px;font-size:48px}.foodinfo{padding:11px}.foodinfo h3{font-size:14px}.price{font-size:17px}.addbutton{padding:7px 12px}.cardqty{gap:7px;padding:4px 6px}.checkout{grid-template-columns:1fr}.full{grid-column:auto}.cartsection{padding:16px}.floating{display:block}.admin-actions{grid-template-columns:1fr}}
-@media(max-width:380px){.pin-row{gap:5px}.pin-verify{padding:13px 10px;font-size:13px}}
+@media(max-width:620px){
+ .container{padding:12px}.nav{padding:10px 13px}.logo{font-size:17px}.brandmark img{width:38px;height:38px}
+ .hero{padding:28px 19px;border-radius:19px}.hero:after{font-size:78px;right:1%;top:4%}
+ .hero h1{font-size:27px;max-width:80%}.hero p{font-size:14px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .foodimage{height:125px;font-size:48px}.foodinfo{padding:11px}.foodinfo h3{font-size:14px}
+ .price{font-size:17px}.addbutton{padding:7px 12px}.cardqty{gap:7px;padding:4px 6px}
+ .checkout{grid-template-columns:1fr}.full{grid-column:auto}.cartsection{padding:16px}
+ .floating{display:block}.admin-actions{grid-template-columns:1fr}
+}
+@media(max-width:380px){.pin-row{gap:5px}.pin-verify{padding:13px 10px;font-size:13px}.logo{font-size:15px}}
 </style>
 </head>
 <body>
-<header><div class="nav"><div class="logo">🍽️ ANNAPURNA <span>CAFE</span></div><button class="cartbutton" onclick="goCart()">🛒 Cart <span id="cartCount">0</span></button></div></header>
+<header>
+ <div class="nav">
+  <div class="brandmark">
+   <img src="icon-192.png" alt="Annapurna Cafe Logo" onerror="this.style.display='none'">
+   <div class="logo">ANNAPURNA <span>CAFE</span></div>
+  </div>
+  <button class="cartbutton" onclick="goCart()">🛒 Cart <span id="cartCount">0</span></button>
+ </div>
+</header>
 
-<main id="customerPanel"><div class="container">
-<section class="hero"><h1>Delicious Food, Delivered Fresh!</h1><p>Good food•Great Mood ❤️ &nbsp; | &nbsp; Made fresh, served with love</p><div class="searchbox">🔍 <input id="search" placeholder="Search for food..." oninput="renderMenu()"></div></section>
+<main id="customerPanel">
+<div class="container">
+<section class="hero">
+ <h1>Delicious Food, Delivered Fresh!</h1>
+ <p>Good food • Great Mood ❤️ | Made fresh, served with love</p>
+ <div class="searchbox">🔍 <input id="search" placeholder="Search for food..." oninput="renderMenu()"></div>
+</section>
 <h2 class="sectiontitle">What's on your mind?</h2>
 <div class="categories">
-<button class="cat active" onclick="setCategory('All',this)"><span class="emoji">🍽️</span>All</button>
-<button class="cat" onclick="setCategory('Snacks',this)"><span class="emoji">🍟</span>Snacks</button>
-<button class="cat" onclick="setCategory('Sandwich',this)"><span class="emoji">🥪</span>Sandwich</button>
-<button class="cat" onclick="setCategory('Drinks',this)"><span class="emoji">🥤</span>Drinks</button>
-<button class="cat" onclick="setCategory('Fast Food',this)"><span class="emoji">🍔</span>Fast Food</button>
+ <button class="cat active" onclick="setCategory('All',this)"><span class="emoji">🍽️</span>All</button>
+ <button class="cat" onclick="setCategory('Snacks',this)"><span class="emoji">🍟</span>Snacks</button>
+ <button class="cat" onclick="setCategory('Sandwich',this)"><span class="emoji">🥪</span>Sandwich</button>
+ <button class="cat" onclick="setCategory('Drinks',this)"><span class="emoji">🥤</span>Drinks</button>
+ <button class="cat" onclick="setCategory('Fast Food',this)"><span class="emoji">🍔</span>Fast Food</button>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center"><h2 class="sectiontitle">Explore Our Menu</h2><span id="itemCount" style="color:#888"></span></div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+ <h2 class="sectiontitle">Explore Our Menu</h2><span id="itemCount" style="color:#888"></span>
+</div>
 <div id="menu" class="grid"><div class="empty">Loading menu...</div></div>
-<section class="cartsection" id="cartSection"><h2>🛒 Your Cart</h2><div id="cartItems" class="empty">Your cart is empty</div>
-<div class="totalrow"><span>Total Amount</span><span>₹<span id="total">0</span></span></div>
-<p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p><h3>Delivery Information</h3>
-<div class="checkout">
-<input class="field" id="customerName" placeholder="Your Full Name">
-<input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
-<div class="pin-row"><input class="field" id="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[0-9]{6}" placeholder="Delivery PIN Code (6 digits)"><button class="pin-verify" type="button" id="verifyPinButton" onclick="verifyPincode()">Verify PIN</button></div>
-<div class="full"><div id="coverageMessage">अपना PIN Code डालकर Verify PIN दबाएँ।</div></div>
-<textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
-<button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
-</div><div id="message"></div></section>
-</div></main>
+
+<section class="cartsection" id="cartSection">
+ <h2>🛒 Your Cart</h2>
+ <div id="cartItems" class="empty">Your cart is empty</div>
+ <div class="totalrow"><span>Total Amount</span><span>₹<span id="total">0</span></span></div>
+ <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
+ <h3>Delivery Information</h3>
+ <div class="checkout">
+  <input class="field" id="customerName" placeholder="Your Full Name">
+  <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
+  <div class="pin-row">
+   <input class="field" id="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="Delivery PIN Code (6 digits)">
+   <button class="pin-verify" type="button" id="verifyPinButton" onclick="verifyPincode()">Verify PIN</button>
+  </div>
+  <div class="full"><div id="coverageMessage">अपना PIN Code डालकर Verify PIN दबाएँ।</div></div>
+  <textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
+  <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
+ </div>
+ <div id="message"></div>
+</section>
+</div>
+</main>
 <button class="floating" onclick="goCart()">🛒 View Cart • ₹<span id="floatingTotal">0</span></button>
 
 <section id="adminPanel" class="container">
-<h2>🔐 Annapurna Cafe Admin</h2>
-<div id="loginBox" class="admincard"><h3>Admin Login</h3><input class="field" id="adminEmail" type="email" placeholder="Admin Email"><input class="field" id="adminPassword" type="password" placeholder="Password"><button class="primary" onclick="adminLogin()">Login</button><p id="loginMessage"></p></div>
-<div id="dashboard" style="display:none"><h3>Orders Dashboard</h3><div id="liveStatus" class="live-status">Connecting to live orders...</div>
-<div class="admin-actions"><button class="primary" onclick="loadOrders()">Refresh Orders</button><button class="primary" onclick="adminLogout()">Logout</button></div>
-<button class="primary" id="enableAlertsButton" style="margin-top:10px" onclick="enableOrderAlerts()">🔔 Enable Sound & Browser Notifications</button>
-<div id="alertHelp" class="delivery-help">एक बार यह बटन दबाएँ और ब्राउज़र Notification की अनुमति दें। नए ऑर्डर पर आवाज़ और नोटिफिकेशन आएगा।</div>
-<div id="orders"></div></div></section>
+ <h2>🔐 Annapurna Cafe Admin</h2>
+ <div id="loginBox" class="admincard">
+  <h3>Admin Login</h3>
+  <input class="field" id="adminEmail" type="email" placeholder="Admin Email">
+  <input class="field" id="adminPassword" type="password" placeholder="Password">
+  <button class="primary" onclick="adminLogin()">Login</button>
+  <p id="loginMessage"></p>
+ </div>
+ <div id="dashboard" style="display:none">
+  <h3>Orders Dashboard</h3>
+  <div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div>
+  <div class="admin-actions">
+   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
+   <button class="primary" onclick="adminLogout()">Logout</button>
+  </div>
+  <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Notifications</button>
+  <div id="orders"></div>
+ </div>
+</section>
 
-<footer><h2>ANNAPURNA CAFE</h2><p>Good food•Great Mood ❤️ &nbsp; | &nbsp; Made fresh, served with love</p><p>Online Food Ordering</p><a href="#admin">Admin Login</a></footer>
+<footer>
+ <img src="icon-192.png" alt="Annapurna Cafe Logo">
+ <h2>ANNAPURNA CAFE</h2>
+ <p>Good food • Great Mood ❤️ | Made fresh, served with love</p>
+ <p>Online Food Ordering</p>
+ <a href="#admin">Admin Login</a>
+</footer>
 
 <script>
+"use strict";
 const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const WHATSAPP="916393039484";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 let products=[],cart=[],category="All",pendingWhatsAppOrderText="";
-let ordersChannel=null, cafeAudioContext=null, cafeAlertEnabled=false, lastSeenOrderId=null;
+let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
-function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-// Delivery PIN verification: only the confirmed service PIN is enabled.
+// Delivery is currently enabled only for the verified PIN supplied by the cafe.
 const DELIVERY_PIN_CODES=["242307"];
 let pincodeVerified=false,lastVerifiedPincode="";
-function setCoverageMessage(text,ok){const el=document.getElementById("coverageMessage");if(!el)return;el.textContent=text;el.className=ok===true?"ok":ok===false?"bad":"";}
+function setCoverageMessage(t,ok){const el=document.getElementById("coverageMessage");el.textContent=t;el.className=ok===true?"ok":ok===false?"bad":"";}
 async function verifyPincode(){
  const pin=document.getElementById("pincode").value.trim(),button=document.getElementById("verifyPinButton");
  pincodeVerified=false;lastVerifiedPincode="";
@@ -117,8 +209,9 @@ async function verifyPincode(){
   if(!DELIVERY_PIN_CODES.includes(pin)){setCoverageMessage("इस PIN Code पर अभी Annapurna Cafe की delivery उपलब्ध नहीं है।",false);return false;}
   pincodeVerified=true;lastVerifiedPincode=pin;
   const offices=(data[0].PostOffice||[]).map(x=>x.Name).filter(Boolean).slice(0,3).join(", ");
-  setCoverageMessage("✓ PIN Code verified! इस PIN Code पर delivery उपलब्ध है।"+(offices?" Post Office: "+offices:""),true);return true;
- }catch(error){setCoverageMessage("PIN verify नहीं हुआ: "+error.message,false);return false;}
+  setCoverageMessage("✓ PIN Code verified! इस PIN Code पर delivery उपलब्ध है।"+(offices?" Post Office: "+offices:""),true);
+  return true;
+ }catch(e){setCoverageMessage("PIN verify नहीं हुआ: "+e.message,false);return false;}
  finally{button.disabled=false;button.textContent="Verify PIN";}
 }
 document.getElementById("pincode").addEventListener("input",()=>{pincodeVerified=false;lastVerifiedPincode="";setCoverageMessage("PIN Code बदल गया है। दोबारा Verify PIN दबाएँ।",null);});
@@ -131,7 +224,7 @@ async function loadMenu(){
 }
 function renderMenu(){
  const search=document.getElementById("search").value.toLowerCase();
- const list=products.filter(p=>(category==="All"||p.category===category)&&String(p.name||"").toLowerCase().includes(search));
+ const list=products.filter(p=>(category==="All"||p.category===category)&&String(p.name).toLowerCase().includes(search));
  document.getElementById("itemCount").textContent=list.length+" items";
  document.getElementById("menu").innerHTML=list.map(p=>{
   const image=String(p.image_url||"");
@@ -141,9 +234,17 @@ function renderMenu(){
   return `<article class="foodcard"><div class="foodimage">${imageHTML}</div><div class="foodinfo"><h3>${safe(p.name)}</h3><p>Fresh & Delicious</p><div class="foodbottom"><span class="price">₹${Number(p.price)}</span>${control}</div></div></article>`;
  }).join("")||'<div class="empty">No food items found.</div>';
 }
-function setCategory(value,button){category=value;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));button.classList.add("active");renderMenu();}
-function addCart(id){const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;const old=cart.find(x=>Number(x.id)===Number(id));if(old)old.quantity++;else cart.push({id:p.id,name:p.name,price:Number(p.price),quantity:1});updateCart();}
-function changeQty(id,amount){const item=cart.find(x=>Number(x.id)===Number(id));if(!item)return;item.quantity+=amount;if(item.quantity<=0)cart=cart.filter(x=>Number(x.id)!==Number(id));updateCart();}
+function setCategory(v,b){category=v;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");renderMenu();}
+function addCart(id){
+ const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;
+ const old=cart.find(x=>Number(x.id)===Number(id));
+ if(old)old.quantity++;else cart.push({id:p.id,name:p.name,price:Number(p.price),quantity:1});
+ updateCart();
+}
+function changeQty(id,amount){
+ const item=cart.find(x=>Number(x.id)===Number(id));if(!item)return;
+ item.quantity+=amount;if(item.quantity<=0)cart=cart.filter(x=>Number(x.id)!==Number(id));updateCart();
+}
 function updateCart(){
  let total=0,count=0;const box=document.getElementById("cartItems");
  box.innerHTML=cart.map(x=>{total+=x.price*x.quantity;count+=x.quantity;return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;}).join("")||"Your cart is empty";
@@ -158,21 +259,26 @@ async function placeOrder(){
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
  if(!/^[1-9][0-9]{5}$/.test(pincode)){message.textContent="कृपया सही 6 अंकों का PIN Code भरें।";message.style.color="red";return;}
  if(!pincodeVerified||lastVerifiedPincode!==pincode){message.textContent="कृपया PIN Code के सामने Verify PIN बटन दबाएँ।";message.style.color="red";return;}
- if(cart.length===0){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
+ if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
  button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="Order भेजा जा रहा है...";
- const orderItemsForWhatsApp=cart.map(x=>({name:String(x.name),quantity:Number(x.quantity),price:Number(x.price)}));
- const orderTotalForWhatsApp=orderItemsForWhatsApp.reduce((sum,x)=>sum+x.price*x.quantity,0);
- pendingWhatsAppOrderText=["New Annapurna Cafe Order","Name: "+name,"Phone: "+phone,"Address: "+fullAddress,...orderItemsForWhatsApp.map(x=>x.name+" x "+x.quantity+" = Rs."+x.price*x.quantity),"Total: Rs. "+orderTotalForWhatsApp].join("\n");
+ const waItems=cart.map(x=>({name:String(x.name),quantity:Number(x.quantity),price:Number(x.price)}));
+ const waTotal=waItems.reduce((s,x)=>s+x.price*x.quantity,0);
+ pendingWhatsAppOrderText=["New Annapurna Cafe Order","Name: "+name,"Phone: "+phone,"Address: "+fullAddress,...waItems.map(x=>x.name+" x "+x.quantity+" = Rs."+x.price*x.quantity),"Total: Rs. "+waTotal].join("\n");
  const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
  try{
   const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items});
-  if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
-  const orderId=result.order_id,total=result.total_amount;pendingWhatsAppOrderText+="\nOrder ID: #"+orderId;cart=[];updateCart();
-  message.style.color="green";message.innerHTML=`<h3>🎉 Order Successfully Placed!</h3><p>Your Order ID: #${safe(orderId)}</p><p>Total Amount: ₹${safe(total)}</p><button class="primary" onclick="sendOrderWhatsApp()">Send Order on WhatsApp</button>`;
- }catch(error){message.textContent="Order Error: "+error.message;message.style.color="red";}
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
+  pendingWhatsAppOrderText+="\nOrder ID: #"+result.order_id;
+  const total=result.total_amount;cart=[];updateCart();
+  message.style.color="green";message.innerHTML=`<h3>🎉 Order Successfully Placed!</h3><p>Your Order ID: #${safe(result.order_id)}</p><p>Total Amount: ₹${safe(total)}</p><button class="primary" onclick="sendOrderWhatsApp()">Send Order on WhatsApp</button>`;
+ }catch(e){message.textContent="Order Error: "+e.message;message.style.color="red";}
  finally{button.disabled=false;button.textContent="PLACE ORDER";}
 }
-function sendOrderWhatsApp(){if(!pendingWhatsAppOrderText){alert("Order message तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");return;}const url="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppOrderText);window.open(url,"_blank","noopener");}
+function sendOrderWhatsApp(){
+ if(!pendingWhatsAppOrderText){alert("Order message तैयार नहीं है।");return;}
+ window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppOrderText),"_blank","noopener");
+}
 
 function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").style.display="block";}
 function showCustomer(){document.getElementById("customerPanel").style.display="block";document.querySelector(".floating").style.display="";document.getElementById("adminPanel").style.display="none";}
@@ -181,7 +287,8 @@ window.addEventListener("hashchange",()=>{if(location.hash==="#admin")showAdmin(
 async function adminLogin(){
  const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value,msg=document.getElementById("loginMessage");
  if(!email||!password){msg.textContent="Email और Password भरें।";return;}
- const {data,error}=await db.auth.signInWithPassword({email,password});if(error){msg.textContent=error.message;return;}
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent=error.message;return;}
  const {data:admin,error:checkError}=await db.from("admin_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
  if(checkError||!admin){await db.auth.signOut();msg.textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है।";return;}
  document.getElementById("loginBox").style.display="none";document.getElementById("dashboard").style.display="block";
@@ -191,77 +298,65 @@ async function loadOrders(){
  const box=document.getElementById("orders");box.innerHTML="Loading Orders...";
  const {data,error}=await db.from("orders").select("*,order_items(*)").order("created_at",{ascending:false});
  if(error){box.textContent="Error: "+error.message;return;}
- box.innerHTML=(data||[]).map(o=>{
+ (data||[]).forEach(o=>lastSeenOrderIds.add(String(o.id)));
+ renderOrders(data||[]);
+}
+function renderOrders(data){
+ const box=document.getElementById("orders");
+ box.innerHTML=data.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>
-  ${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${i.quantity} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}
-  <h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p>
-  <select class="statusselect" id="status${o.id}">${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select>
-  <button class="primary" id="update${o.id}" onclick="updateStatus(${Number(o.id)})">Update Status</button></div>`;
+  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
 }
 function subscribeToLiveOrders(){
  if(ordersChannel){db.removeChannel(ordersChannel);ordersChannel=null;}
- const status=document.getElementById("liveStatus");if(status)status.textContent="🟡 Connecting to live orders...";
+ const live=document.getElementById("liveStatus");
  ordersChannel=db.channel("annapurna-live-orders")
- .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>{
-   const newOrder=payload.new||{};
-   // Ignore duplicate events and refresh the dashboard from the database.
-   if(lastSeenOrderId!==null && String(lastSeenOrderId)===String(newOrder.id))return;
-   lastSeenOrderId=newOrder.id;
-   if(cafeAlertEnabled){playCafeOrderSound();showBrowserOrderNotification(newOrder);}
-   loadOrders();
- })
- .subscribe((state)=>{
-   if(!status)return;
-   if(state==="SUBSCRIBED")status.textContent="🟢 Live Orders Connected";
-   else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT")status.textContent="🔴 Live connection issue — Refresh Orders दबाएँ";
-   else status.textContent="🟡 Live Orders: "+state;
- });
-}
-async function enableOrderAlerts(){
- const button=document.getElementById("enableAlertsButton");
- try{
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContextClass)throw new Error("इस browser में sound सुविधा उपलब्ध नहीं है।");
-  cafeAudioContext=cafeAudioContext||new AudioContextClass();
-  if(cafeAudioContext.state==="suspended")await cafeAudioContext.resume();
-  if("Notification" in window && Notification.permission==="default"){
-    await Notification.requestPermission();
-  }
-  cafeAlertEnabled=true;button.textContent="✅ Sound & Notifications Enabled";button.classList.add("alert-enabled");
-  document.getElementById("alertHelp").textContent=("granted"===("Notification" in window?Notification.permission:"unsupported"))?"नया ऑर्डर आते ही आवाज़ और browser notification आएगा।":"आवाज़ चालू है। Browser notification की अनुमति Settings में दी जा सकती है।";
-  playCafeOrderSound();
- }catch(error){alert("Alert Enable Error: "+error.message);}
-}
-function playCafeOrderSound(){
- if(!cafeAlertEnabled||!cafeAudioContext)return;
- try{
-  [880,660,880].forEach((frequency,index)=>{
-   const oscillator=cafeAudioContext.createOscillator(),gain=cafeAudioContext.createGain();
-   const start=cafeAudioContext.currentTime+index*0.22;
-   oscillator.type="sine";oscillator.frequency.value=frequency;oscillator.connect(gain);gain.connect(cafeAudioContext.destination);
-   gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(0.22,start+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,start+0.18);
-   oscillator.start(start);oscillator.stop(start+0.2);
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},payload=>handleNewOrder(payload.new))
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders"},()=>loadOrders())
+  .subscribe(status=>{
+   if(status==="SUBSCRIBED"){live.textContent="🟢 Live Orders Connected";}
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){live.textContent="🟠 Live connection issue — Refresh Orders दबाएँ";}
   });
- }catch(e){console.warn("Sound alert failed",e);}
+}
+async function handleNewOrder(order){
+ if(!order||lastSeenOrderIds.has(String(order.id)))return;
+ lastSeenOrderIds.add(String(order.id));
+ await loadOrders();
+ playOrderSound();showBrowserOrderNotification(order);
+}
+function playOrderSound(){
+ if(!notificationEnabled)return;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.connect(gain);gain.connect(ctx.destination);osc.type="sine";osc.frequency.value=880;
+  gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.03);
+  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.55);osc.start();osc.stop(ctx.currentTime+.58);
+ }catch(e){console.log("Audio notification unavailable",e);}
 }
 function showBrowserOrderNotification(order){
- if(!("Notification" in window)||Notification.permission!=="granted")return;
- const notification=new Notification("🍽️ Annapurna Cafe - New Order!",{
-  body:"Order #"+order.id+"\nCustomer: "+(order.customer_name||"New customer")+"\nAmount: ₹"+(order.total_amount??"Check dashboard"),
-  tag:"annapurna-order-"+order.id
- });
- notification.onclick=()=>{window.focus();notification.close();};
+ if(!notificationEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
+ const n=new Notification("Annapurna Cafe — New Order!",{body:"Order #"+order.id+" | Customer: "+(order.customer_name||"New customer")+" | Amount: ₹"+(order.total_amount??"Check dashboard"),tag:"annapurna-order-"+order.id});
+ n.onclick=()=>{window.focus();n.close();};
+}
+async function enableNotifications(){
+ notificationEnabled=true;
+ if("Notification" in window){
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){notificationEnabled=false;alert("Browser notification permission allow करें।");return;}
+ }
+ const b=document.getElementById("soundButton");b.textContent="✓ Sound & Notifications Enabled";b.style.background="#16834a";
+ playOrderSound();
 }
 async function updateStatus(id){
  const select=document.getElementById("status"+id),button=document.getElementById("update"+id),status=select.value;
  button.disabled=true;button.textContent="Updating...";
  try{
-  const {data,error}=await db.from("orders").update({status:status}).eq("id",id).select("id,status").single();
+  const {data,error}=await db.from("orders").update({status}).eq("id",id).select("id,status").single();
   if(error)throw error;if(!data)throw new Error("Database में Order Update नहीं हुआ।");
   alert("Order #"+id+" Status Updated: "+data.status);await loadOrders();
- }catch(error){alert("Status Update Error: "+error.message);button.disabled=false;button.textContent="Update Status";}
+ }catch(e){alert("Status Update Error: "+e.message);button.disabled=false;button.textContent="Update Status";}
 }
 async function adminLogout(){
  if(ordersChannel){await db.removeChannel(ordersChannel);ordersChannel=null;}
@@ -269,6 +364,9 @@ async function adminLogout(){
 }
 if(location.hash==="#admin")showAdmin();
 loadMenu();updateCart();
+
+// Register service worker for installable mobile app support.
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.log("Service worker registration failed:",err)));}
 </script>
 </body>
 </html>
