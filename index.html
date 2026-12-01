@@ -61,7 +61,7 @@ header{background:rgba(255,255,255,.97);position:sticky;top:0;z-index:30;box-sha
 .field{width:100%;padding:14px;border:1px solid #e4dedb;border-radius:10px;margin:5px 0;background:#fff;outline:none}
 .field:focus{border-color:var(--brand);box-shadow:0 0 0 3px #e2374415}
 .full{grid-column:1/-1}.primary{width:100%;padding:15px}.primary:disabled{opacity:.55;cursor:not-allowed}
-.totalrow{display:flex;justify-content:space-between;font-size:21px;font-weight:900;margin-top:18px;padding-top:14px;border-top:1px dashed #e6d8d1}
+.charge-row{display:flex;justify-content:space-between;font-size:15px;margin-top:10px;color:#555}.totalrow{display:flex;justify-content:space-between;font-size:21px;font-weight:900;margin-top:18px;padding-top:14px;border-top:1px dashed #e6d8d1}
 .deliverynote{color:var(--muted);font-size:13px}
 footer{background:#241c1a;color:#fff;text-align:center;padding:30px 15px;margin-top:35px}
 footer img{width:90px;height:90px;object-fit:contain;border-radius:50%;margin-bottom:8px}
@@ -149,7 +149,9 @@ footer a{color:#ffd5ca}
 <section class="cartsection" id="cartSection">
  <h2>🛒 Your Cart</h2>
  <div id="cartItems" class="empty">Your cart is empty</div>
- <div class="totalrow"><span>Total Amount</span><span>₹<span id="total">0</span></span></div>
+ <div class="charge-row"><span>Food Subtotal</span><span>₹<span id="subtotal">0</span></span></div>
+ <div class="charge-row"><span>Delivery Charge <small id="deliveryDistanceLabel">(पहले 1 KM तक ₹10)</small></span><b>₹<span id="deliveryCharge">10.00</span></b></div>
+ <div class="totalrow"><span>Grand Total</span><span>₹<span id="total">10.00</span></span></div>
  <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
  <h3>Delivery Information</h3>
  <div class="checkout">
@@ -202,6 +204,8 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
+const CAFE_LAT=27.927375, CAFE_LON=79.810548;
+let deliveryDistanceKm=null, deliveryCharge=10;
 window.pendingWhatsAppMessage="";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
 
@@ -241,11 +245,36 @@ function changeQty(id,amount){
  item.quantity+=amount;if(item.quantity<=0)cart=cart.filter(x=>Number(x.id)!==Number(id));updateCart();
 }
 function updateCart(){
- let total=0,count=0;const box=document.getElementById("cartItems");
- box.innerHTML=cart.map(x=>{total+=x.price*x.quantity;count+=x.quantity;return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;}).join("")||"Your cart is empty";
- document.getElementById("total").textContent=total;document.getElementById("cartCount").textContent=count;document.getElementById("floatingTotal").textContent=total;renderMenu();
+ let subtotal=0,count=0;const box=document.getElementById("cartItems");
+ box.innerHTML=cart.map(x=>{subtotal+=x.price*x.quantity;count+=x.quantity;return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;}).join("")||"Your cart is empty";
+ const grandTotal=cart.length?subtotal+deliveryCharge:0;
+ document.getElementById("subtotal").textContent=subtotal.toFixed(2);document.getElementById("deliveryCharge").textContent=deliveryCharge.toFixed(2);document.getElementById("total").textContent=grandTotal.toFixed(2);document.getElementById("cartCount").textContent=count;document.getElementById("floatingTotal").textContent=grandTotal.toFixed(2);renderMenu();
 }
 function goCart(){document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});}
+
+function getCustomerPosition(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation){reject(new Error("इस मोबाइल में Location उपलब्ध नहीं है।"));return;}
+  navigator.geolocation.getCurrentPosition(resolve,error=>{
+   const messages={1:"डिलीवरी दूरी जानने के लिए Location permission Allow करें।",2:"आपकी Location नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।",3:"Location मिलने में समय लगा। फिर कोशिश करें।"};
+   reject(new Error(messages[error.code]||"Customer location प्राप्त नहीं हुई।"));
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ });
+}
+async function calculateDelivery(distancePosition){
+ const lat=distancePosition.coords.latitude,lon=distancePosition.coords.longitude;
+ const url=`https://router.project-osrm.org/route/v1/driving/${CAFE_LON},${CAFE_LAT};${lon},${lat}?overview=false`;
+ const response=await fetch(url);
+ if(!response.ok)throw new Error("Road distance service अभी उपलब्ध नहीं है। कुछ देर बाद कोशिश करें।");
+ const data=await response.json();
+ if(data.code!=="Ok"||!data.routes||!data.routes.length)throw new Error("आपके पते तक सड़क का रास्ता नहीं मिला।");
+ deliveryDistanceKm=data.routes[0].distance/1000;
+ deliveryCharge=Math.max(10,Math.round(deliveryDistanceKm*100)/100*10);
+ deliveryCharge=Math.round(deliveryCharge*100)/100;
+ updateCart();
+ document.getElementById("deliveryDistanceLabel").textContent=`(${deliveryDistanceKm.toFixed(2)} KM सड़क दूरी)`;
+ return {distanceKm:deliveryDistanceKm,charge:deliveryCharge};
+}
 
 async function placeOrder(){
  const name=document.getElementById("customerName").value.trim();
@@ -256,15 +285,19 @@ async function placeOrder(){
  if(!name||!phone||!address){message.textContent="कृपया नाम, मोबाइल नंबर और पूरा पता भरें।";message.style.color="red";return;}
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
  if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
- // मोबाइल ब्राउज़र popup को केवल सीधे user click के दौरान अनुमति देते हैं।
- // इसलिए Order save होने से पहले एक खाली tab खोलते हैं और सफलता पर WhatsApp URL डालते हैं।
+ // Order save करने से पहले GPS और सड़क की दूरी लेकर डिलीवरी चार्ज तय करें।
+ button.disabled=true;button.textContent="GETTING DELIVERY DISTANCE...";message.textContent="आपकी Location से सड़क की दूरी निकाली जा रही है...";
+ let routeInfo;
+ try{const position=await getCustomerPosition();routeInfo=await calculateDelivery(position);}
+ catch(locationError){message.textContent=locationError.message;message.style.color="red";button.disabled=false;button.textContent="PLACE ORDER";return;}
+ // मोबाइल ब्राउज़र popup को user click के दौरान खोलें।
  let whatsappTab=null;
  try{whatsappTab=window.open("about:blank","_blank");}catch(openError){whatsappTab=null;}
  button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="Order भेजा जा रहा है...";
  const orderItemsForMessage=cart.map(x=>({name:x.name,quantity:x.quantity,price:x.price}));
  const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
  try{
-  const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items});
+  const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items,p_delivery_distance_km:routeInfo.distanceKm});
   if(error)throw error;
   const result=Array.isArray(data)?data[0]:data;
   if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
@@ -276,12 +309,14 @@ async function placeOrder(){
    "Mobile: "+phone,
    "Address: "+fullAddress,
    ...orderItemsForMessage.map(x=>x.name+" x "+x.quantity+" = Rs."+(x.price*x.quantity)),
-   "Total Amount: Rs."+total,
+   "Road Distance: "+routeInfo.distanceKm.toFixed(2)+" KM",
+   "Delivery Charge: Rs."+Number(result.delivery_charge).toFixed(2),
+   "Total Amount: Rs."+Number(total).toFixed(2),
    "Delivery PIN: 242307"
   ].join("\n");
   cart=[];updateCart();
   message.style.color="green";
-  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Total Amount: ₹${safe(total)}</p><p>आपका ऑर्डर Track Order में खुल गया है। WhatsApp भी ऑर्डर विवरण के साथ खुल रहा है। यदि WhatsApp न खुले, तो नीचे बटन दबाएँ।</p><button class="primary" type="button" onclick="sendOrderWhatsApp()">📲 WhatsApp फिर से खोलें</button>`;
+  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Road Distance: ${routeInfo.distanceKm.toFixed(2)} KM</p><p>Delivery Charge: ₹${safe(result.delivery_charge)}</p><p>Total Amount: ₹${safe(total)}</p><p>आपका ऑर्डर Track Order में खुल गया है। WhatsApp भी ऑर्डर विवरण के साथ खुल रहा है। यदि WhatsApp न खुले, तो नीचे बटन दबाएँ।</p><button class="primary" type="button" onclick="sendOrderWhatsApp()">📲 WhatsApp फिर से खोलें</button>`;
   document.getElementById("trackOrderId").value=String(orderId);
   document.getElementById("trackPhone").value=phone;
   document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});
@@ -320,7 +355,7 @@ function renderTracking(payload){
   return `<div class="tracking-step ${done?"done":""} ${current?"current":""}"><span class="tracking-dot">${done?"✓":i+1}</span><div><b>${step.label}</b><small>${step.desc}</small></div></div>`;
  }).join("");
  const driverBlock=(result.delivery_boy_name||result.delivery_boy_phone)?`<div class="driver-info"><b>🛵 आपका Delivery Boy</b><br>${result.delivery_boy_name?`नाम: ${safe(result.delivery_boy_name)}<br>`:""}${result.delivery_boy_phone?`मोबाइल: <a href="tel:${safe(result.delivery_boy_phone)}">${safe(result.delivery_boy_phone)}</a>`:""}</div>`:"";
- document.getElementById("trackingResult").innerHTML=`<div class="track-meta"><b>Order #${safe(result.id)}</b><br>Status: <b>${safe(result.status||"Pending")}</b><br>Total: ₹${safe(result.total_amount)}</div>${driverBlock}${isCancelled?'<p style="color:#c62828;font-weight:800">यह ऑर्डर कैंसल कर दिया गया है।</p>':steps}<p class="deliverynote">स्टेटस अपने आप हर 5 सेकंड में अपडेट होगा।</p>`;
+ document.getElementById("trackingResult").innerHTML=`<div class="track-meta"><b>Order #${safe(result.id)}</b><br>Status: <b>${safe(result.status||"Pending")}</b><br>Road Distance: ${safe(result.delivery_distance_km??"—")} KM<br>Delivery Charge: ₹${safe(result.delivery_charge??"—")}<br>Total: ₹${safe(result.total_amount)}</div>${driverBlock}${isCancelled?'<p style="color:#c62828;font-weight:800">यह ऑर्डर कैंसल कर दिया गया है।</p>':steps}<p class="deliverynote">स्टेटस अपने आप हर 5 सेकंड में अपडेट होगा।</p>`;
  if(status==="delivered"||isCancelled){if(trackingTimer){clearInterval(trackingTimer);trackingTimer=null;}}
 }
 async function trackOrder(){
@@ -374,7 +409,7 @@ function renderOrders(data){
  const box=document.getElementById("orders");
  box.innerHTML=data.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><div class="delivery-assignment"><h4>🛵 Delivery Boy Details</h4><input class="field" id="driverName${safe(o.id)}" placeholder="Delivery Boy Name" value="${safe(o.delivery_boy_name||"")}"><input class="field" id="driverPhone${safe(o.id)}" type="tel" inputmode="numeric" maxlength="10" placeholder="Delivery Boy Mobile Number" value="${safe(o.delivery_boy_phone||"")}"><button class="primary" id="driverSave${safe(o.id)}" onclick="saveDeliveryBoy('${String(o.id).replace(/'/g,"")}')">Save Delivery Boy</button></div><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
+  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<p>Road Distance: ${safe(o.delivery_distance_km??"—")} KM</p><p>Delivery Charge: ₹${safe(o.delivery_charge??"—")}</p><h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><div class="delivery-assignment"><h4>🛵 Delivery Boy Details</h4><input class="field" id="driverName${safe(o.id)}" placeholder="Delivery Boy Name" value="${safe(o.delivery_boy_name||"")}"><input class="field" id="driverPhone${safe(o.id)}" type="tel" inputmode="numeric" maxlength="10" placeholder="Delivery Boy Mobile Number" value="${safe(o.delivery_boy_phone||"")}"><button class="primary" id="driverSave${safe(o.id)}" onclick="saveDeliveryBoy('${String(o.id).replace(/'/g,"")}')">Save Delivery Boy</button></div><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
  }).join("")||'<div class="empty">No orders yet.</div>';
 }
 function subscribeToLiveOrders(){
