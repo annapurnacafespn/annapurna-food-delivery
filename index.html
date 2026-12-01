@@ -7,7 +7,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-
 :root{
  --brand:#e23744;--brand2:#ff6b35;--ink:#202124;--muted:#74777d;
  --paper:#fff;--bg:#fffaf7;--line:#f0e7e2;--green:#16834a;
@@ -80,6 +79,7 @@ footer a{color:#ffd5ca}
 .pin-verify{flex:0 0 auto;border:0;border-radius:10px;padding:14px 16px;background:var(--green);color:#fff;font-weight:800;white-space:nowrap}
 .pin-verify:disabled{opacity:.6;cursor:wait}
 .delivery-help{font-size:12px;color:#777;margin:5px 0}
+#liveStatus{font-size:13px;font-weight:800;margin:8px 0 14px;color:#74777d}
 @media(max-width:380px){.pin-row{gap:5px}.pin-verify{padding:13px 10px;font-size:13px}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){
@@ -92,12 +92,10 @@ footer a{color:#ffd5ca}
  .cardqty{gap:7px;padding:4px 6px}.checkout{grid-template-columns:1fr}.full{grid-column:auto}
  .cartsection{padding:16px}.floating{display:block}
 }
-
 </style>
 </head>
 
 <body>
-
 <header>
  <div class="nav">
   <div class="logo">🍽️ ANNAPURNA <span>CAFE</span></div>
@@ -107,7 +105,6 @@ footer a{color:#ffd5ca}
 
 <main id="customerPanel">
 <div class="container">
-
 <section class="hero">
  <h1>Delicious Food, Delivered Fresh!</h1>
  <p>Good food•Great Mood ❤️ &nbsp; | &nbsp; Made fresh, served with love</p>
@@ -117,7 +114,6 @@ footer a{color:#ffd5ca}
 </section>
 
 <h2 class="sectiontitle">What's on your mind?</h2>
-
 <div class="categories">
  <button class="cat active" onclick="setCategory('All',this)"><span class="emoji">🍽️</span>All</button>
  <button class="cat" onclick="setCategory('Snacks',this)"><span class="emoji">🍟</span>Snacks</button>
@@ -130,18 +126,12 @@ footer a{color:#ffd5ca}
  <h2 class="sectiontitle">Explore Our Menu</h2>
  <span id="itemCount" style="color:#888"></span>
 </div>
-
-<div id="menu" class="grid">
- <div class="empty">Loading menu...</div>
-</div>
+<div id="menu" class="grid"><div class="empty">Loading menu...</div></div>
 
 <section class="cartsection" id="cartSection">
  <h2>🛒 Your Cart</h2>
  <div id="cartItems" class="empty">Your cart is empty</div>
- <div class="totalrow">
-  <span>Total Amount</span>
-  <span>₹<span id="total">0</span></span>
- </div>
+ <div class="totalrow"><span>Total Amount</span><span>₹<span id="total">0</span></span></div>
  <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
  <h3>Delivery Information</h3>
  <div class="checkout">
@@ -164,7 +154,6 @@ footer a{color:#ffd5ca}
 
 <section id="adminPanel" class="container">
  <h2>🔐 Annapurna Cafe Admin</h2>
-
  <div id="loginBox" class="admincard">
   <h3>Admin Login</h3>
   <input class="field" id="adminEmail" type="email" placeholder="Admin Email">
@@ -172,9 +161,9 @@ footer a{color:#ffd5ca}
   <button class="primary" onclick="adminLogin()">Login</button>
   <p id="loginMessage"></p>
  </div>
-
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
+  <p id="liveStatus">🟠 Live Orders: Connecting...</p>
   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
   <button class="primary" onclick="adminLogout()">Logout</button>
   <div id="orders"></div>
@@ -189,6 +178,8 @@ footer a{color:#ffd5ca}
 </footer>
 
 <script>
+"use strict";
+
 const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -198,40 +189,29 @@ let products=[];
 let cart=[];
 let category="All";
 let pendingWhatsAppOrderText="";
+let ordersChannel=null;
+let orderLoadInProgress=false;
+let orderReloadQueued=false;
 
 const foodIcons={
- "Veg Maggi":"🍜",
- "Roast Sandwich":"🥪",
- "Raw Sandwich":"🥪",
- "Sandwich Pizza":"🍕",
- "Chai":"☕",
- "Band Makkhan":"🍞",
- "Cold Coffee":"🥤",
- "Mosambi Juice":"🍹",
- "Anar Juice":"🍹",
- "Nimbu Pani":"🍋",
- "Jal Jeera":"🥤",
- "Burger":"🍔",
- "Pani Puri":"🥗",
- "Cheese Burger":"🍔",
- "Cheese Sandwich":"🥪",
- "Water":"💧",
- "Dhai Chatni Puri Chat":"🥗"
+ "Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪",
+ "Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞",
+ "Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹",
+ "Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔",
+ "Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪",
+ "Water":"💧","Dhai Chatni Puri Chat":"🥗"
 };
 
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
 
-
 // ===== PIN CODE DELIVERY VERIFICATION =====
-// फिलहाल केवल 242307 allow किया गया है। अन्य 5 KM के PIN codes की पुष्टि के बाद यहाँ जोड़ें।
-const DELIVERY_PIN_CODES = ["242307"];
-let pincodeVerified = false;
-let lastVerifiedPincode = "";
+const DELIVERY_PIN_CODES=["242307"];
+let pincodeVerified=false;
+let lastVerifiedPincode="";
 
 function setCoverageMessage(text,ok){
  const el=document.getElementById("coverageMessage");
@@ -246,20 +226,22 @@ async function verifyPincode(){
  pincodeVerified=false;
  lastVerifiedPincode="";
  if(!/^[1-9][0-9]{5}$/.test(pin)){
-  setCoverageMessage("कृपया सही 6 अंकों का PIN Code डालें।",false);return false;
+  setCoverageMessage("कृपया सही 6 अंकों का PIN Code डालें।",false);
+  return false;
  }
  button.disabled=true;
  button.textContent="Checking...";
  try{
-  // India Post public PIN lookup verifies that the PIN exists.
   const response=await fetch("https://api.postalpincode.in/pincode/"+encodeURIComponent(pin));
   if(!response.ok)throw new Error("PIN verification सेवा अभी उपलब्ध नहीं है। फिर कोशिश करें।");
   const data=await response.json();
   if(!Array.isArray(data)||data[0]?.Status!=="Success"){
-   setCoverageMessage("यह PIN Code मान्य नहीं मिला। कृपया दोबारा जाँचें।",false);return false;
+   setCoverageMessage("यह PIN Code मान्य नहीं मिला। कृपया दोबारा जाँचें।",false);
+   return false;
   }
   if(!DELIVERY_PIN_CODES.includes(pin)){
-   setCoverageMessage("इस PIN Code पर अभी Annapurna Cafe की delivery उपलब्ध नहीं है।",false);return false;
+   setCoverageMessage("इस PIN Code पर अभी Annapurna Cafe की delivery उपलब्ध नहीं है।",false);
+   return false;
   }
   pincodeVerified=true;
   lastVerifiedPincode=pin;
@@ -283,60 +265,35 @@ document.getElementById("pincode").addEventListener("input",()=>{
 
 async function loadMenu(){
  const box=document.getElementById("menu");
-
  const {data,error}=await db.from("menu_items")
- .select("id,name,price,image_url,is_available,category")
- .eq("is_available",true)
- .order("id");
-
+  .select("id,name,price,image_url,is_available,category")
+  .eq("is_available",true).order("id");
  if(error){
   box.innerHTML='<div class="empty">Menu Error: '+safe(error.message)+'</div>';
   return;
  }
-
  products=data||[];
  renderMenu();
 }
 
 function renderMenu(){
  const search=document.getElementById("search").value.toLowerCase();
-
  const list=products.filter(p=>
   (category==="All"||p.category===category)&&
-  p.name.toLowerCase().includes(search)
+  String(p.name||"").toLowerCase().includes(search)
  );
-
  document.getElementById("itemCount").textContent=list.length+" items";
-
  document.getElementById("menu").innerHTML=list.map(p=>{
   const image=String(p.image_url||"");
   const imageHTML=image.startsWith("https://")
    ? `<img src="${safe(image)}" alt="${safe(p.name)}" onerror="this.parentElement.textContent='🍽️'">`
    : (foodIcons[p.name]||"🍽️");
-
   const item=cart.find(x=>Number(x.id)===Number(p.id));
   const quantity=item?item.quantity:0;
-
   const control=quantity>0
-   ? `<div class="cardqty">
-       <button onclick="changeQty(${Number(p.id)},-1)">−</button>
-       <span>${quantity}</span>
-       <button onclick="changeQty(${Number(p.id)},1)">+</button>
-      </div>`
+   ? `<div class="cardqty"><button onclick="changeQty(${Number(p.id)},-1)">−</button><span>${quantity}</span><button onclick="changeQty(${Number(p.id)},1)">+</button></div>`
    : `<button class="addbutton" onclick="addCart(${Number(p.id)})">ADD +</button>`;
-
-  return `
-   <article class="foodcard">
-    <div class="foodimage">${imageHTML}</div>
-    <div class="foodinfo">
-     <h3>${safe(p.name)}</h3>
-     <p>Fresh & Delicious</p>
-     <div class="foodbottom">
-      <span class="price">₹${Number(p.price)}</span>
-      ${control}
-     </div>
-    </div>
-   </article>`;
+  return `<article class="foodcard"><div class="foodimage">${imageHTML}</div><div class="foodinfo"><h3>${safe(p.name)}</h3><p>Fresh & Delicious</p><div class="foodbottom"><span class="price">₹${Number(p.price)}</span>${control}</div></div></article>`;
  }).join("")||'<div class="empty">No food items found.</div>';
 }
 
@@ -350,54 +307,31 @@ function setCategory(value,button){
 function addCart(id){
  const p=products.find(x=>Number(x.id)===Number(id));
  if(!p)return;
-
  const old=cart.find(x=>Number(x.id)===Number(id));
-
  if(old)old.quantity++;
- else cart.push({
-  id:p.id,name:p.name,price:Number(p.price),quantity:1
- });
-
+ else cart.push({id:p.id,name:p.name,price:Number(p.price),quantity:1});
  updateCart();
 }
 
 function changeQty(id,amount){
  const item=cart.find(x=>Number(x.id)===Number(id));
  if(!item)return;
-
  item.quantity+=amount;
-
- if(item.quantity<=0){
-  cart=cart.filter(x=>Number(x.id)!==Number(id));
- }
-
+ if(item.quantity<=0)cart=cart.filter(x=>Number(x.id)!==Number(id));
  updateCart();
 }
 
 function updateCart(){
  let total=0,count=0;
  const box=document.getElementById("cartItems");
-
  box.innerHTML=cart.map(x=>{
   total+=x.price*x.quantity;
   count+=x.quantity;
-
-  return `
-   <div class="cartrow">
-    <div><b>${safe(x.name)}</b><br>₹${x.price}</div>
-    <div class="qty">
-     <button onclick="changeQty(${Number(x.id)},-1)">−</button>
-     <b style="padding:8px">${x.quantity}</b>
-     <button onclick="changeQty(${Number(x.id)},1)">+</button>
-    </div>
-    <b>₹${x.price*x.quantity}</b>
-   </div>`;
+  return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;
  }).join("")||"Your cart is empty";
-
  document.getElementById("total").textContent=total;
  document.getElementById("cartCount").textContent=count;
  document.getElementById("floatingTotal").textContent=total;
-
  renderMenu();
 }
 
@@ -416,43 +350,31 @@ async function placeOrder(){
 
  if(!name||!phone||!address||!pincode){
   message.textContent="कृपया नाम, मोबाइल, PIN Code और पूरा पता भरें।";
-  message.style.color="red";
-  return;
+  message.style.color="red";return;
  }
-
  if(!/^[6-9]\d{9}$/.test(phone)){
   message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";
-  message.style.color="red";
-  return;
+  message.style.color="red";return;
  }
-
  if(!/^[1-9][0-9]{5}$/.test(pincode)){
   message.textContent="कृपया सही 6 अंकों का PIN Code भरें।";
-  message.style.color="red";
-  return;
+  message.style.color="red";return;
  }
-
  if(!pincodeVerified||lastVerifiedPincode!==pincode){
   message.textContent="कृपया PIN Code के सामने Verify PIN बटन दबाएँ।";
-  message.style.color="red";
-  return;
+  message.style.color="red";return;
  }
-
  if(cart.length===0){
   message.textContent="आपका Cart खाली है।";
-  message.style.color="red";
-  return;
+  message.style.color="red";return;
  }
 
  button.disabled=true;
  button.textContent="PLEASE WAIT...";
  message.textContent="Order भेजा जा रहा है...";
 
- // WhatsApp के लिए केवल plain-text order summary तैयार करें।
  const orderItemsForWhatsApp=cart.map(x=>({
-  name:String(x.name),
-  quantity:Number(x.quantity),
-  price:Number(x.price)
+  name:String(x.name),quantity:Number(x.quantity),price:Number(x.price)
  }));
  const orderTotalForWhatsApp=orderItemsForWhatsApp.reduce((sum,x)=>sum+x.price*x.quantity,0);
  pendingWhatsAppOrderText=[
@@ -462,42 +384,24 @@ async function placeOrder(){
   "Address: "+fullAddress,
   ...orderItemsForWhatsApp.map(x=>x.name+" x "+x.quantity+" = Rs."+x.price*x.quantity),
   "Total: Rs. "+orderTotalForWhatsApp
- ].join("\\n");
+ ].join("\n");
 
- const items=cart.map(x=>({
-  menu_item_id:x.id,
-  quantity:x.quantity
- }));
+ const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
 
  try{
   const {data,error}=await db.rpc("place_customer_order",{
-   p_customer_name:name,
-   p_phone:phone,
-   p_address:fullAddress,
-   p_items:items
+   p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items
   });
-
   if(error)throw error;
-
   const result=Array.isArray(data)?data[0]:data;
   if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
-
   const orderId=result.order_id;
   const total=result.total_amount;
-  pendingWhatsAppOrderText += "\\nOrder ID: #"+orderId;
-
+  pendingWhatsAppOrderText+="\nOrder ID: #"+orderId;
   cart=[];
   updateCart();
-
   message.style.color="green";
-  message.innerHTML=`
-   <h3>🎉 Order Successfully Placed!</h3>
-   <p>Your Order ID: #${safe(orderId)}</p>
-   <p>Total Amount: ₹${safe(total)}</p>
-   <button class="primary" onclick="sendOrderWhatsApp()">
-    Send Order on WhatsApp
-   </button>`;
-
+  message.innerHTML=`<h3>🎉 Order Successfully Placed!</h3><p>Your Order ID: #${safe(orderId)}</p><p>Total Amount: ₹${safe(total)}</p><button class="primary" onclick="sendOrderWhatsApp()">Send Order on WhatsApp</button>`;
  }catch(error){
   message.textContent="Order Error: "+error.message;
   message.style.color="red";
@@ -508,9 +412,7 @@ async function placeOrder(){
 }
 
 function sendOrderWhatsApp(){
- // Strictly allow only the plain-text order summary built after a successful order.
- if(!pendingWhatsAppOrderText || pendingWhatsAppOrderText.includes("<script") ||
-    pendingWhatsAppOrderText.includes("<style") || pendingWhatsAppOrderText.includes("<!DOCTYPE")){
+ if(!pendingWhatsAppOrderText){
   alert("Order message तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");
   return;
  }
@@ -539,24 +441,13 @@ async function adminLogin(){
  const email=document.getElementById("adminEmail").value.trim();
  const password=document.getElementById("adminPassword").value;
  const msg=document.getElementById("loginMessage");
-
- if(!email||!password){
-  msg.textContent="Email और Password भरें।";
-  return;
- }
+ if(!email||!password){msg.textContent="Email और Password भरें।";return;}
 
  const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent=error.message;return;}
 
- if(error){
-  msg.textContent=error.message;
-  return;
- }
-
- const {data:admin,error:checkError}=await db
- .from("admin_users")
- .select("user_id")
- .eq("user_id",data.user.id)
- .maybeSingle();
+ const {data:admin,error:checkError}=await db.from("admin_users")
+  .select("user_id").eq("user_id",data.user.id).maybeSingle();
 
  if(checkError||!admin){
   await db.auth.signOut();
@@ -566,74 +457,111 @@ async function adminLogin(){
 
  document.getElementById("loginBox").style.display="none";
  document.getElementById("dashboard").style.display="block";
- loadOrders();
+ await loadOrders();
+ subscribeToOrders();
+}
+
+// ===== SUPABASE REALTIME: LIVE ORDERS =====
+function setLiveStatus(text,isConnected){
+ const indicator=document.getElementById("liveStatus");
+ if(!indicator)return;
+ indicator.textContent=text;
+ indicator.style.color=isConnected===true?"#16834a":isConnected===false?"#c62828":"#a66b00";
+}
+
+function subscribeToOrders(){
+ // पुराने channel को हटाकर एक ही सक्रिय subscription रखें।
+ if(ordersChannel){
+  db.removeChannel(ordersChannel);
+  ordersChannel=null;
+ }
+
+ setLiveStatus("🟠 Live Orders: Connecting...",null);
+
+ ordersChannel=db.channel("annapurna-live-orders")
+  .on("postgres_changes",{
+   event:"*",
+   schema:"public",
+   table:"orders"
+  },(payload)=>{
+   // INSERT/UPDATE/DELETE पर सूची दोबारा पढ़ें ताकि पूरा order_items विवरण भी आए।
+   loadOrders();
+   if(payload.eventType==="INSERT"){
+    setLiveStatus("🟢 नया ऑर्डर प्राप्त हुआ — Live Connected",true);
+   }
+  })
+  .subscribe((status)=>{
+   if(status==="SUBSCRIBED"){
+    setLiveStatus("🟢 Live Orders Connected",true);
+   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+    setLiveStatus("🔴 Live connection नहीं जुड़ा। Supabase Realtime/RLS जाँचें।",false);
+   }else{
+    setLiveStatus("🟠 Live Orders: Connecting...",null);
+   }
+  });
 }
 
 async function loadOrders(){
+ // कई Realtime events एक साथ आने पर भी अंतिम reload छूटे नहीं।
+ if(orderLoadInProgress){
+  orderReloadQueued=true;
+  return;
+ }
+ orderLoadInProgress=true;
  const box=document.getElementById("orders");
  box.innerHTML="Loading Orders...";
 
- const {data,error}=await db.from("orders")
- .select("*,order_items(*)")
- .order("created_at",{ascending:false});
+ try{
+  const {data,error}=await db.from("orders")
+   .select("*,order_items(*)")
+   .order("created_at",{ascending:false});
+  if(error)throw error;
 
- if(error){
-  box.textContent="Error: "+error.message;
-  return;
- }
-
- box.innerHTML=(data||[]).map(o=>{
-  const current=String(o.status||"Pending").toLowerCase();
-
-  return `
-   <div class="admincard">
+  box.innerHTML=(data||[]).map(o=>{
+   const current=String(o.status||"Pending").toLowerCase();
+   return `<div class="admincard">
     <h3>Order #${safe(o.id)}</h3>
     <p><b>${safe(o.customer_name)}</b></p>
     <p>Phone: ${safe(o.phone)}</p>
     <p>Address: ${safe(o.address)}</p>
-
     ${(o.order_items||[]).map(i=>
-     `<div class="orderitem">${safe(i.item_name)} × ${i.quantity} — ₹${Number(i.price)*Number(i.quantity)}</div>`
+     `<div class="orderitem">${safe(i.item_name)} × ${safe(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`
     ).join("")}
-
     <h3>Total: ₹${safe(o.total_amount)}</h3>
     <p>Status: <b>${safe(o.status)}</b></p>
-
-    <select class="statusselect" id="status${o.id}">
+    <select class="statusselect" id="status${safe(o.id)}">
      ${["Pending","Accepted","Preparing","Delivered","Cancelled"].map(s=>
       `<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`
      ).join("")}
     </select>
-
-    <button class="primary" id="update${o.id}" onclick="updateStatus(${Number(o.id)})">
-     Update Status
-    </button>
+    <button class="primary" id="update${safe(o.id)}" onclick="updateStatus(${Number(o.id)})">Update Status</button>
    </div>`;
- }).join("")||'<div class="empty">No orders yet.</div>';
+  }).join("")||'<div class="empty">No orders yet.</div>';
+ }catch(error){
+  box.textContent="Error: "+error.message;
+ }finally{
+  orderLoadInProgress=false;
+  if(orderReloadQueued){
+   orderReloadQueued=false;
+   loadOrders();
+  }
+ }
 }
 
 async function updateStatus(id){
  const select=document.getElementById("status"+id);
  const button=document.getElementById("update"+id);
+ if(!select||!button)return;
  const status=select.value;
-
  button.disabled=true;
  button.textContent="Updating...";
-
  try{
-  const {data,error}=await db
-   .from("orders")
-   .update({status:status})
-   .eq("id",id)
-   .select("id,status")
-   .single();
-
+  const {data,error}=await db.from("orders")
+   .update({status:status}).eq("id",id).select("id,status").single();
   if(error)throw error;
   if(!data)throw new Error("Database में Order Update नहीं हुआ।");
-
   alert("Order #"+id+" Status Updated: "+data.status);
   await loadOrders();
-
  }catch(error){
   alert("Status Update Error: "+error.message);
   button.disabled=false;
@@ -642,17 +570,18 @@ async function updateStatus(id){
 }
 
 async function adminLogout(){
+ if(ordersChannel){
+  await db.removeChannel(ordersChannel);
+  ordersChannel=null;
+ }
  await db.auth.signOut();
  location.hash="";
  location.reload();
 }
 
 if(location.hash==="#admin")showAdmin();
-
 loadMenu();
 updateCart();
-
 </script>
-
 </body>
 </html>
