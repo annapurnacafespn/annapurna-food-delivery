@@ -72,6 +72,13 @@ footer a{color:#ffd5ca}
 .statusselect{padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 5px 8px 0}
 .empty{text-align:center;padding:35px;color:#888;grid-column:1/-1}
 #message{margin-top:12px;font-weight:bold}
+#deliveryMap{height:300px;width:100%;border-radius:14px;border:1px solid #e4dedb;z-index:1}
+.map-tools{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.map-tools button{border:1px solid #e7d6d0;background:#fff7f4;color:#9e302b;border-radius:9px;padding:10px 13px;font-weight:750}
+#coverageMessage{font-size:13px;font-weight:750;margin:9px 0}
+#coverageMessage.ok{color:#16834a}
+#coverageMessage.bad{color:#c62828}
+.map-help{font-size:12px;color:#777;margin:8px 0}
 @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){
  .container{padding:12px}.nav{padding:11px 13px}.logo{font-size:18px}
@@ -85,6 +92,8 @@ footer a{color:#ffd5ca}
 }
 
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -139,6 +148,17 @@ footer a{color:#ffd5ca}
   <input class="field" id="customerName" placeholder="Your Full Name">
   <input class="field" id="phone" type="tel" maxlength="10" placeholder="Mobile Number">
   <textarea class="field full" id="address" rows="3" placeholder="Complete Delivery Address"></textarea>
+  <div class="full">
+   <h3>📍 Select Delivery Location</h3>
+   <p class="map-help">Map पर अपनी delivery location चुनें। Cafe से 5 km के अंदर delivery उपलब्ध है।</p>
+   <div class="map-tools">
+    <button type="button" onclick="useMyLocation()">◎ Use My Current Location</button>
+    <button type="button" onclick="resetDeliveryMap()">↺ Reset Map</button>
+   </div>
+   <div id="deliveryMap"></div>
+   <div id="coverageMessage">Map load हो रहा है...</div>
+   <p class="map-help">लाल circle Annapurna Cafe से 5 km की delivery सीमा दिखाता है। Pin को खींचकर सही जगह रखें या map पर tap करें।</p>
+  </div>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
  <div id="message"></div>
@@ -210,6 +230,125 @@ function safe(value){
   '"':"&quot;","'":"&#39;"
  }[c]));
 }
+
+
+// ===== 5 KM DELIVERY AREA MAP =====
+// Cafe address is geocoded at runtime so the map uses the real returned place pin.
+// Verify the cafe pin on the map once after publishing; you can adjust it if needed.
+const CAFE_SEARCH_ADDRESS = "Annapurna Cafe near Varun Arjun Medical College, NH-30 Banthra, Shahjahanpur, Uttar Pradesh 242307, India";
+const DELIVERY_RADIUS_METERS = 5000;
+let deliveryMap = null;
+let cafeMarker = null;
+let customerMarker = null;
+let deliveryCircle = null;
+let cafePoint = null;
+let selectedDeliveryPoint = null;
+let reverseLookupTimer = null;
+
+function distanceMeters(a,b){
+ const rad=x=>x*Math.PI/180;
+ const R=6371000;
+ const dLat=rad(b.lat-a.lat), dLon=rad(b.lng-a.lng);
+ const x=Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function setCoverageMessage(text,ok){
+ const el=document.getElementById("coverageMessage");
+ if(!el)return;
+ el.textContent=text;
+ el.className=ok===true?"ok":ok===false?"bad":"";
+}
+
+async function geocodeCafe(){
+ const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(CAFE_SEARCH_ADDRESS);
+ const response=await fetch(url,{headers:{"Accept":"application/json"}});
+ if(!response.ok)throw new Error("Cafe location search failed");
+ const results=await response.json();
+ if(!results.length)throw new Error("Cafe location नहीं मिला। Map पर Cafe pin manually set करना होगा।");
+ return {lat:Number(results[0].lat),lng:Number(results[0].lon),label:results[0].display_name};
+}
+
+async function initDeliveryMap(){
+ const mapEl=document.getElementById("deliveryMap");
+ if(!mapEl || deliveryMap || !window.L)return;
+ try{
+  cafePoint=await geocodeCafe();
+  deliveryMap=L.map("deliveryMap").setView([cafePoint.lat,cafePoint.lng],14);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+   maxZoom:19,
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(deliveryMap);
+
+  cafeMarker=L.marker([cafePoint.lat,cafePoint.lng])
+   .addTo(deliveryMap).bindPopup("<b>Annapurna Cafe</b><br>Delivery starting point");
+  deliveryCircle=L.circle([cafePoint.lat,cafePoint.lng],{
+   radius:DELIVERY_RADIUS_METERS,color:"#e23744",weight:2,fillColor:"#e23744",fillOpacity:.10
+  }).addTo(deliveryMap);
+
+  customerMarker=L.marker([cafePoint.lat,cafePoint.lng],{draggable:true})
+   .addTo(deliveryMap).bindPopup("Your delivery location");
+  selectedDeliveryPoint={lat:cafePoint.lat,lng:cafePoint.lng};
+
+  customerMarker.on("dragend",()=>selectDeliveryPoint(customerMarker.getLatLng(),true));
+  deliveryMap.on("click",e=>{
+   customerMarker.setLatLng(e.latlng);
+   selectDeliveryPoint(e.latlng,true);
+  });
+  setCoverageMessage("Cafe का map pin जाँच लें, फिर map पर अपनी delivery location चुनें।",null);
+  setTimeout(()=>deliveryMap.invalidateSize(),250);
+ }catch(error){
+  setCoverageMessage(error.message+" — Internet connection जाँचें।",false);
+ }
+}
+
+async function selectDeliveryPoint(point,lookupAddress){
+ selectedDeliveryPoint={lat:Number(point.lat),lng:Number(point.lng)};
+ const meters=distanceMeters(cafePoint,selectedDeliveryPoint);
+ const inside=meters<=DELIVERY_RADIUS_METERS;
+ const km=(meters/1000).toFixed(2);
+ if(inside){
+  setCoverageMessage("✓ Delivery available — Cafe से "+km+" km दूर (5 km सीमा के अंदर)।",true);
+ }else{
+  setCoverageMessage("✕ यह location 5 km delivery area से बाहर है ("+km+" km)। कृपया दूसरी location चुनें।",false);
+ }
+ if(lookupAddress){
+  clearTimeout(reverseLookupTimer);
+  reverseLookupTimer=setTimeout(async()=>{
+   try{
+    const u="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+selectedDeliveryPoint.lat+"&lon="+selectedDeliveryPoint.lng;
+    const res=await fetch(u,{headers:{"Accept":"application/json"}});
+    if(res.ok){
+     const data=await res.json();
+     if(data.display_name)document.getElementById("address").value=data.display_name;
+    }
+   }catch(e){}
+  },500);
+ }
+ return inside;
+}
+
+function useMyLocation(){
+ if(!navigator.geolocation){
+  setCoverageMessage("इस browser में Location सुविधा उपलब्ध नहीं है। Map पर pin चुनें।",false);return;
+ }
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const p={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  customerMarker.setLatLng(p);
+  deliveryMap.setView(p,15);
+  selectDeliveryPoint(p,true);
+ },()=>{
+  setCoverageMessage("Location permission नहीं मिली। कृपया map पर tap करके location चुनें।",false);
+ },{enableHighAccuracy:true,timeout:12000});
+}
+
+function resetDeliveryMap(){
+ if(!deliveryMap||!cafePoint)return;
+ customerMarker.setLatLng(cafePoint);
+ deliveryMap.setView(cafePoint,14);
+ selectDeliveryPoint(cafePoint,false);
+}
+
 
 async function loadMenu(){
  const box=document.getElementById("menu");
@@ -350,6 +489,17 @@ async function placeOrder(){
 
  if(!/^[6-9]\d{9}$/.test(phone)){
   message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";
+  message.style.color="red";
+  return;
+ }
+
+ if(!cafePoint||!selectedDeliveryPoint){
+  message.textContent="कृपया map पर अपनी delivery location चुनें।";
+  message.style.color="red";
+  return;
+ }
+ if(distanceMeters(cafePoint,selectedDeliveryPoint)>DELIVERY_RADIUS_METERS){
+  message.textContent="माफ़ कीजिए, अभी delivery केवल Cafe से 5 km के अंदर उपलब्ध है।";
   message.style.color="red";
   return;
  }
@@ -548,6 +698,7 @@ if(location.hash==="#admin")showAdmin();
 
 loadMenu();
 updateCart();
+initDeliveryMap();
 </script>
 
 </body>
