@@ -227,6 +227,7 @@ const CAFE_WHATSAPP="916393039484";
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
 let acceptingOrders=true,settingsChannel=null;
+let pendingWhatsAppMessage=""; // Stores the confirmed order message before opening WhatsApp.
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
