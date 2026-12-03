@@ -84,8 +84,9 @@ footer a{color:#ffd5ca}
 .tracking-step b{display:block}.tracking-step small{color:#777}
 .track-meta{background:#fff8f4;border-radius:12px;padding:12px;margin:10px 0}
 .admin-live{font-weight:800;color:#16834a;margin:12px 0}
+.order-control{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.order-control-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.order-state{font-weight:900;font-size:17px}.order-switch{width:auto;min-width:150px;border:0;border-radius:10px;padding:13px 18px;font-weight:900;color:#fff;background:#16834a}.order-switch.off{background:#b42318}.order-public-notice{display:none;background:#fff0ee;border:1px solid #ffc9c3;color:#a3261b;padding:13px;border-radius:12px;margin:12px 0;font-weight:800}
 .menu-admin{margin:22px 0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
-.menu-admin h3{margin:0 0 12px}.menu-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu-form .field{margin:0}.menu-form .full{grid-column:1/-1}.menu-admin-list{display:grid;gap:10px;margin-top:15px}.menu-admin-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border:1px solid #eee;border-radius:12px}.menu-admin-row img{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#fff0e8}.menu-admin-row small{display:block;color:#777;margin-top:3px}.menu-admin-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.menu-admin-actions button,.menu-secondary{border:0;border-radius:8px;padding:9px 11px;font-weight:800}.menu-edit{background:#fff0e9;color:#a83a20}.menu-delete{background:#ffeded;color:#b42318}.menu-toggle{background:#eaf7ef;color:#176b3d}.menu-secondary{background:#eee;color:#333}
+.menu-photo-preview{display:none;max-width:180px;max-height:130px;object-fit:cover;border-radius:10px;border:1px solid #eee}.menu-admin h3{margin:0 0 12px}.menu-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu-form .field{margin:0}.menu-form .full{grid-column:1/-1}.menu-admin-list{display:grid;gap:10px;margin-top:15px}.menu-admin-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border:1px solid #eee;border-radius:12px}.menu-admin-row img{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#fff0e8}.menu-admin-row small{display:block;color:#777;margin-top:3px}.menu-admin-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.menu-admin-actions button,.menu-secondary{border:0;border-radius:8px;padding:9px 11px;font-weight:800}.menu-edit{background:#fff0e9;color:#a83a20}.menu-delete{background:#ffeded;color:#b42318}.menu-toggle{background:#eaf7ef;color:#176b3d}.menu-secondary{background:#eee;color:#333}
 @media(max-width:620px){.menu-form{grid-template-columns:1fr}.menu-form .full{grid-column:auto}.menu-admin-row{grid-template-columns:52px minmax(0,1fr)}.menu-admin-row img{width:52px;height:52px}.menu-admin-actions{grid-column:1/-1;justify-content:flex-start}}
 .admin-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .soundbutton{background:#16834a;color:white;border:0;border-radius:10px;padding:13px;font-weight:800;width:100%;margin:10px 0}
@@ -158,6 +159,7 @@ footer a{color:#ffd5ca}
   <textarea class="field full" id="address" rows="3" placeholder="House / Street / Area / Landmark"></textarea>
   <button class="primary full" id="orderButton" onclick="placeOrder()">PLACE ORDER</button>
  </div>
+ <div id="orderClosedNotice" class="order-public-notice">🔴 अभी ऑनलाइन ऑर्डर बंद हैं। कृपया कुछ देर बाद दोबारा प्रयास करें।</div>
  <div id="message"></div>
 </section>
 </div>
@@ -175,6 +177,7 @@ footer a{color:#ffd5ca}
  </div>
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
+  <section class="order-control"><div class="order-control-row"><div><div class="order-state" id="orderAcceptingStatus">ऑर्डर स्थिति लोड हो रही है...</div><small class="deliverynote">ग्राहकों के लिए ऑनलाइन ऑर्डर चालू या बंद करें।</small></div><button type="button" id="orderAcceptingButton" class="order-switch" onclick="toggleOrderAcceptance()" disabled>लोड हो रहा है...</button></div><p id="orderAcceptingMessage" class="deliverynote" aria-live="polite"></p></section>
   <div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div>
   <div class="admin-actions">
    <button class="primary" onclick="loadOrders()">Refresh Orders</button>
@@ -189,7 +192,12 @@ footer a{color:#ffd5ca}
     <input class="field" id="menuItemName" required maxlength="100" placeholder="Item Name">
     <input class="field" id="menuItemPrice" required type="number" min="1" step="1" placeholder="Price (₹)">
     <select class="field" id="menuItemCategory" required><option value="">Select Category</option><option>Snacks</option><option>Sandwich</option><option>Drinks</option><option>Fast Food</option></select>
-    <input class="field" id="menuItemImage" type="url" placeholder="Food Photo URL (https://...)">
+    <input class="field" id="menuItemImage" type="url" placeholder="Photo URL (optional)">
+    <label class="field full" style="display:block">📷 Food Photo Upload
+     <input id="menuItemPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:8px">
+     <small class="deliverynote">JPG, PNG या WEBP · अधिकतम 5 MB</small>
+    </label>
+    <img id="menuPhotoPreview" class="menu-photo-preview full" alt="Food photo preview">
     <label class="full"><input id="menuItemAvailable" type="checkbox" checked> ग्राहक की वेबसाइट पर उपलब्ध दिखाएँ</label>
     <button class="primary full" id="menuSaveButton" type="submit">➕ Add Menu Item</button>
     <button class="menu-secondary full" id="menuCancelButton" type="button" onclick="resetMenuForm()" style="display:none">Cancel Edit</button>
@@ -218,6 +226,7 @@ const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
+let acceptingOrders=true,settingsChannel=null;
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -226,6 +235,7 @@ function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 const DELIVERY_PIN="242307";
 
 async function loadMenu(){
+ await loadOrderAcceptance();
  const box=document.getElementById("menu");
  const {data,error}=await db.from("menu_items").select("id,name,price,image_url,is_available,category").eq("is_available",true).order("id");
  if(error){box.innerHTML='<div class="empty">Menu Error: '+safe(error.message)+'</div>';return;}
@@ -262,6 +272,8 @@ function updateCart(){
 function goCart(){document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});}
 
 async function placeOrder(){
+ await loadOrderAcceptance();
+ if(!acceptingOrders){const closed=document.getElementById("message");closed.textContent="अभी ऑनलाइन ऑर्डर बंद हैं। कृपया कुछ देर बाद प्रयास करें।";closed.style.color="red";return;}
  const name=document.getElementById("customerName").value.trim();
  const phone=document.getElementById("phone").value.trim();
  const address=document.getElementById("address").value.trim();
@@ -367,7 +379,7 @@ async function adminLogin(){
  const {data:admin,error:checkError}=await db.from("admin_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
  if(checkError||!admin){await db.auth.signOut();msg.textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है।";return;}
  document.getElementById("loginBox").style.display="none";document.getElementById("dashboard").style.display="block";
- await Promise.all([loadOrders(),loadAdminMenu()]);subscribeToLiveOrders();
+ await Promise.all([loadOrders(),loadAdminMenu(),loadOrderAcceptance()]);subscribeToLiveOrders();subscribeToOrderSettings();
 }
 async function loadAdminMenu(){
  const box=document.getElementById("adminMenuList");if(!box)return;box.textContent="Loading menu...";
@@ -381,18 +393,45 @@ function renderAdminMenu(items){
  return `<article class="menu-admin-row">${image}<div><b>${safe(p.name)}</b><small>₹${Number(p.price)} · ${safe(p.category||"Uncategorized")} · ${p.is_available?"Available":"Hidden"}</small></div><div class="menu-admin-actions"><button class="menu-edit" type="button" onclick="editMenuItem(${Number(p.id)})">✏️ Edit</button><button class="menu-toggle" type="button" onclick="toggleMenuAvailability(${Number(p.id)},${!p.is_available})">${p.is_available?"Hide":"Show"}</button><button class="menu-delete" type="button" onclick="deleteMenuItem(${Number(p.id)})">Delete</button></div></article>`;}).join("");
 }
 function menuMessage(message,isError=false){const el=document.getElementById("menuAdminMessage");el.textContent=message;el.style.color=isError?"#b42318":"#16834a";}
-function resetMenuForm(){document.getElementById("menuItemForm").reset();document.getElementById("menuItemId").value="";document.getElementById("menuItemAvailable").checked=true;document.getElementById("menuSaveButton").textContent="➕ Add Menu Item";document.getElementById("menuCancelButton").style.display="none";}
+function resetMenuForm(){document.getElementById("menuItemForm").reset();document.getElementById("menuItemId").value="";document.getElementById("menuItemAvailable").checked=true;document.getElementById("menuSaveButton").textContent="➕ Add Menu Item";document.getElementById("menuCancelButton").style.display="none";const preview=document.getElementById("menuPhotoPreview");preview.removeAttribute("src");preview.style.display="none";window.menuPhotoPreviewUrl="";} 
+function previewMenuPhoto(){const file=document.getElementById("menuItemPhotoFile").files[0],preview=document.getElementById("menuPhotoPreview");if(!file){preview.style.display="none";return;}if(!["image/jpeg","image/png","image/webp"].includes(file.type)){menuMessage("कृपया JPG, PNG या WEBP फोटो चुनें।",true);document.getElementById("menuItemPhotoFile").value="";return;}if(file.size>5*1024*1024){menuMessage("फोटो 5 MB से छोटी होनी चाहिए।",true);document.getElementById("menuItemPhotoFile").value="";return;}preview.src=URL.createObjectURL(file);preview.style.display="block";}
+document.addEventListener("DOMContentLoaded",()=>{const picker=document.getElementById("menuItemPhotoFile");if(picker)picker.addEventListener("change",previewMenuPhoto);});
+async function uploadMenuPhoto(file){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=`menu/${Date.now()}-${Math.random().toString(36).slice(2,9)}.${ext}`;const {data,error}=await db.storage.from("menu-photos").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(error)throw error;const {data:publicData}=db.storage.from("menu-photos").getPublicUrl(data.path);return publicData.publicUrl;}
 function editMenuItem(id){const p=(window.adminMenuItems||[]).find(x=>Number(x.id)===Number(id));if(!p)return;
- document.getElementById("menuItemId").value=p.id;document.getElementById("menuItemName").value=p.name||"";document.getElementById("menuItemPrice").value=p.price;document.getElementById("menuItemCategory").value=p.category||"";document.getElementById("menuItemImage").value=p.image_url||"";document.getElementById("menuItemAvailable").checked=!!p.is_available;document.getElementById("menuSaveButton").textContent="💾 Save Changes";document.getElementById("menuCancelButton").style.display="block";document.getElementById("menuManagement").scrollIntoView({behavior:"smooth",block:"start"});}
+ document.getElementById("menuItemId").value=p.id;document.getElementById("menuItemName").value=p.name||"";document.getElementById("menuItemPrice").value=p.price;document.getElementById("menuItemCategory").value=p.category||"";document.getElementById("menuItemImage").value=p.image_url||"";document.getElementById("menuItemPhotoFile").value="";const preview=document.getElementById("menuPhotoPreview");if(p.image_url){preview.src=p.image_url;preview.style.display="block";}else{preview.removeAttribute("src");preview.style.display="none";}document.getElementById("menuItemAvailable").checked=!!p.is_available;document.getElementById("menuSaveButton").textContent="💾 Save Changes";document.getElementById("menuCancelButton").style.display="block";document.getElementById("menuManagement").scrollIntoView({behavior:"smooth",block:"start"});}
 async function saveMenuItem(event){event.preventDefault();const id=document.getElementById("menuItemId").value;
  const item={name:document.getElementById("menuItemName").value.trim(),price:Number(document.getElementById("menuItemPrice").value),category:document.getElementById("menuItemCategory").value,image_url:document.getElementById("menuItemImage").value.trim()||null,is_available:document.getElementById("menuItemAvailable").checked};
  if(!item.name||!Number.isFinite(item.price)||item.price<=0){menuMessage("Item का नाम और सही कीमत भरें।",true);return;}
- const button=document.getElementById("menuSaveButton");button.disabled=true;button.textContent="Saving...";
- try{const result=id?await db.from("menu_items").update(item).eq("id",id).select("id").single():await db.from("menu_items").insert(item).select("id").single();if(result.error)throw result.error;if(!result.data)throw new Error("Database में बदलाव सेव नहीं हुआ।");resetMenuForm();await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(id?"Menu item सफलतापूर्वक अपडेट हो गया।":"नया Menu item सफलतापूर्वक जोड़ दिया गया।");}
- catch(e){menuMessage("Save Error: "+e.message,true);}finally{button.disabled=false;button.textContent=document.getElementById("menuItemId").value?"💾 Save Changes":"➕ Add Menu Item";}}
+ const button=document.getElementById("menuSaveButton"),photoFile=document.getElementById("menuItemPhotoFile").files[0];button.disabled=true;button.textContent="फोटो/आइटम सेव हो रहा है...";
+ try{if(photoFile){if(!["image/jpeg","image/png","image/webp"].includes(photoFile.type)||photoFile.size>5*1024*1024)throw new Error("JPG, PNG या WEBP फोटो चुनें जो 5 MB से छोटी हो।");item.image_url=await uploadMenuPhoto(photoFile);}const result=id?await db.from("menu_items").update(item).eq("id",id).select("id").single():await db.from("menu_items").insert(item).select("id").single();if(result.error)throw result.error;if(!result.data)throw new Error("Database में बदलाव सेव नहीं हुआ।");resetMenuForm();await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(id?"Menu item और फोटो सफलतापूर्वक अपडेट हो गए।":"नया Menu item और फोटो सफलतापूर्वक जोड़ दिए गए।");}
+ catch(e){menuMessage("Save Error: "+e.message+(String(e.message).toLowerCase().includes("bucket")?" — पहले SQL Setup चलाएँ।":""),true);}finally{button.disabled=false;button.textContent=document.getElementById("menuItemId").value?"💾 Save Changes":"➕ Add Menu Item";}}
 async function toggleMenuAvailability(id,available){const {error}=await db.from("menu_items").update({is_available:available}).eq("id",id);if(error){menuMessage("Availability Update Error: "+error.message,true);return;}await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(available?"Item ग्राहक की वेबसाइट पर दिखने लगेगा।":"Item ग्राहक की वेबसाइट से छिपा दिया गया।");}
 async function deleteMenuItem(id){const p=(window.adminMenuItems||[]).find(x=>Number(x.id)===Number(id));if(!p||!confirm('"'+p.name+'" को मेन्यू से हमेशा के लिए हटाना चाहते हैं?'))return;const {error}=await db.from("menu_items").delete().eq("id",id);if(error){menuMessage("Delete Error: "+error.message,true);return;}await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage("Menu item delete कर दिया गया।");}
 
+async function loadOrderAcceptance(){
+ const {data,error}=await db.from("cafe_settings").select("value").eq("key","accepting_orders").maybeSingle();
+ if(error){console.warn("Order setting could not be loaded:",error.message);return;}
+ acceptingOrders=data?.value!==false;
+ applyOrderAcceptance();
+}
+function applyOrderAcceptance(){
+ const button=document.getElementById("orderButton"),notice=document.getElementById("orderClosedNotice");
+ if(button){button.disabled=!acceptingOrders;button.textContent=acceptingOrders?"PLACE ORDER":"ONLINE ORDERS CLOSED";}
+ if(notice)notice.style.display=acceptingOrders?"none":"block";
+ const status=document.getElementById("orderAcceptingStatus"),toggle=document.getElementById("orderAcceptingButton");
+ if(status)status.textContent=acceptingOrders?"🟢 Online Orders: ON":"🔴 Online Orders: OFF";
+ if(toggle){toggle.disabled=false;toggle.textContent=acceptingOrders?"🔴 Turn OFF Orders":"🟢 Turn ON Orders";toggle.classList.toggle("off",acceptingOrders);}
+}
+async function toggleOrderAcceptance(){
+ const next=!acceptingOrders,button=document.getElementById("orderAcceptingButton"),msg=document.getElementById("orderAcceptingMessage");
+ button.disabled=true;button.textContent="Saving...";msg.textContent="";
+ try{const {error}=await db.from("cafe_settings").upsert({key:"accepting_orders",value:next,updated_at:new Date().toISOString()},{onConflict:"key"});if(error)throw error;acceptingOrders=next;applyOrderAcceptance();msg.textContent=next?"ग्राहकों के लिए ऑनलाइन ऑर्डर चालू कर दिए गए हैं।":"ग्राहकों के लिए ऑनलाइन ऑर्डर बंद कर दिए गए हैं।";}
+ catch(e){msg.textContent="सेटिंग सेव नहीं हुई: "+e.message;msg.style.color="#b42318";button.disabled=false;applyOrderAcceptance();}
+}
+function subscribeToOrderSettings(){
+ if(settingsChannel){db.removeChannel(settingsChannel);settingsChannel=null;}
+ settingsChannel=db.channel("annapurna-order-settings").on("postgres_changes",{event:"*",schema:"public",table:"cafe_settings",filter:"key=eq.accepting_orders"},payload=>{if(payload.new&&typeof payload.new.value==="boolean"){acceptingOrders=payload.new.value;applyOrderAcceptance();}}).subscribe();
+}
 async function loadOrders(){
  const box=document.getElementById("orders");box.innerHTML="Loading Orders...";
  const {data,error}=await db.from("orders").select("*,order_items(*)").order("created_at",{ascending:false});
@@ -459,6 +498,7 @@ async function updateStatus(id){
 }
 async function adminLogout(){
  if(ordersChannel){await db.removeChannel(ordersChannel);ordersChannel=null;}
+ if(settingsChannel){await db.removeChannel(settingsChannel);settingsChannel=null;}
  await db.auth.signOut();location.hash="";location.reload();
 }
 if(location.hash==="#admin")showAdmin();
