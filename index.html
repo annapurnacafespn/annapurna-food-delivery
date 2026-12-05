@@ -542,6 +542,7 @@ const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const CAFE_WHATSAPP="916393039484";
+let pendingWhatsAppMessage="";
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
