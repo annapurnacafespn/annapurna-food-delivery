@@ -216,6 +216,17 @@ footer p{font-size:12px;margin:4px 0}
  #customerPanel .tracking-section .full{grid-column:auto}
 }
 
+
+/* Admin order controls */
+.order-control{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid var(--line);border-radius:13px;margin:12px 0}
+.order-switch{border:0;border-radius:999px;padding:11px 18px;font-weight:900;color:#fff;background:#16834a;cursor:pointer}
+.order-switch.off{background:#c62828}
+.order-tabs{display:flex;gap:7px;overflow-x:auto;padding:8px 0;margin:8px 0;scrollbar-width:thin}
+.order-tab{white-space:nowrap;border:1px solid #ddd;background:#fff;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer;color:#333}
+.order-tab.active{background:#241c1a;color:#fff;border-color:#241c1a}
+.order-count{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:#eee;color:#333;font-size:11px;margin-left:4px;padding:0 4px}
+.order-tab.active .order-count{background:#fff;color:#241c1a}
+@media(max-width:620px){.order-control{align-items:flex-start}.order-switch{width:100%}.order-tabs{margin:5px -2px}}
 </style>
 </head>
 <body>
@@ -293,6 +304,10 @@ footer p{font-size:12px;margin:4px 0}
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
   <div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div>
+  <section class="order-control">
+   <div><b>🛎️ Customer Orders</b><div id="orderModeText" class="deliverynote">ऑर्डर लेने की स्थिति जाँची जा रही है...</div></div>
+   <button class="order-switch" id="orderModeButton" type="button" onclick="toggleOrderMode()">Loading...</button>
+  </section>
   <div class="admin-actions">
    <button class="primary" onclick="loadOrders()">Refresh Orders</button>
    <button class="primary" onclick="adminLogout()">Logout</button>
@@ -314,7 +329,17 @@ footer p{font-size:12px;margin:4px 0}
    <div class="admin-actions" style="margin-top:12px"><button class="menu-secondary" type="button" onclick="loadAdminMenu()">↻ Refresh Menu</button></div>
    <div id="adminMenuList" class="menu-admin-list">Menu loading...</div><p id="menuAdminMessage" aria-live="polite"></p>
   </section>
-  <h3>📦 Orders Dashboard</h3><div id="orders"></div>
+  <h3>📦 Orders Dashboard</h3>
+  <div class="order-tabs" id="orderTabs">
+   <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
+   <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
+   <button class="order-tab" data-status="Accepted" onclick="setOrderFilter('Accepted',this)">Confirmed <span class="order-count" id="countAccepted">0</span></button>
+   <button class="order-tab" data-status="Preparing" onclick="setOrderFilter('Preparing',this)">Preparing <span class="order-count" id="countPreparing">0</span></button>
+   <button class="order-tab" data-status="Out for Delivery" onclick="setOrderFilter('Out for Delivery',this)">Out for Delivery <span class="order-count" id="countOut">0</span></button>
+   <button class="order-tab" data-status="Delivered" onclick="setOrderFilter('Delivered',this)">Delivered <span class="order-count" id="countDelivered">0</span></button>
+   <button class="order-tab" data-status="Cancelled" onclick="setOrderFilter('Cancelled',this)">Cancelled <span class="order-count" id="countCancelled">0</span></button>
+  </div>
+  <div id="orders"></div>
  </div>
 </section>
 
@@ -335,6 +360,7 @@ const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
+let allAdminOrders=[],activeOrderFilter="All",acceptingOrders=true;
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -396,6 +422,7 @@ async function placeOrder(){
  const address=document.getElementById("address").value.trim();
  const fullAddress=address+"\nPIN Code: "+DELIVERY_PIN;
  const message=document.getElementById("message"),button=document.getElementById("orderButton");
+ try{const {data:settings,error:settingsError}=await db.from("site_settings").select("accepting_orders").eq("id",1).maybeSingle();if(settingsError)throw settingsError;if(settings&&settings.accepting_orders===false){message.textContent="अभी नए ऑर्डर लेना बंद है। कृपया कुछ समय बाद दोबारा कोशिश करें।";message.style.color="#c62828";return;}}catch(e){message.textContent="ऑर्डर की उपलब्धता जाँची नहीं जा सकी। कृपया थोड़ी देर बाद कोशिश करें।";message.style.color="#c62828";return;}
  if(!name||!phone||!address){message.textContent="कृपया नाम, मोबाइल नंबर और पूरा पता भरें।";message.style.color="red";return;}
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
  if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
@@ -496,7 +523,7 @@ async function adminLogin(){
  const {data:admin,error:checkError}=await db.from("admin_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
  if(checkError||!admin){await db.auth.signOut();msg.textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है।";return;}
  document.getElementById("loginBox").style.display="none";document.getElementById("dashboard").style.display="block";
- await Promise.all([loadOrders(),loadAdminMenu()]);subscribeToLiveOrders();
+ await Promise.all([loadOrders(),loadAdminMenu(),loadOrderMode()]);subscribeToLiveOrders();
 }
 async function loadAdminMenu(){
  const box=document.getElementById("adminMenuList");if(!box)return;box.textContent="Loading menu...";
@@ -526,15 +553,47 @@ async function loadOrders(){
  const box=document.getElementById("orders");box.innerHTML="Loading Orders...";
  const {data,error}=await db.from("orders").select("*,order_items(*)").order("created_at",{ascending:false});
  if(error){box.textContent="Error: "+error.message;return;}
- (data||[]).forEach(o=>lastSeenOrderIds.add(String(o.id)));
- renderOrders(data||[]);
+ allAdminOrders=data||[];(allAdminOrders).forEach(o=>lastSeenOrderIds.add(String(o.id)));
+ renderOrders();
 }
-function renderOrders(data){
- const box=document.getElementById("orders");
- box.innerHTML=data.map(o=>{
+function setOrderFilter(filter,button){
+ activeOrderFilter=filter;
+ document.querySelectorAll("#orderTabs .order-tab").forEach(x=>x.classList.toggle("active",x===button));
+ renderOrders();
+}
+function renderOrders(){
+ const box=document.getElementById("orders"),data=allAdminOrders||[];
+ const counts={All:data.length,Pending:0,Accepted:0,Preparing:0,"Out for Delivery":0,Delivered:0,Cancelled:0};
+ data.forEach(o=>{const st=String(o.status||"Pending").toLowerCase();const key=Object.keys(counts).find(k=>k.toLowerCase()===st);if(key)counts[key]++;});
+ document.getElementById("countAll").textContent=counts.All;
+ document.getElementById("countPending").textContent=counts.Pending;
+ document.getElementById("countAccepted").textContent=counts.Accepted;
+ document.getElementById("countPreparing").textContent=counts.Preparing;
+ document.getElementById("countOut").textContent=counts["Out for Delivery"];
+ document.getElementById("countDelivered").textContent=counts.Delivered;
+ document.getElementById("countCancelled").textContent=counts.Cancelled;
+ const filtered=activeOrderFilter==="All"?data:data.filter(o=>String(o.status||"Pending").toLowerCase()===activeOrderFilter.toLowerCase());
+ box.innerHTML=filtered.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status)}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(s=>`<option value="${s}" ${current===s.toLowerCase()?"selected":""}>${s}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"")}')">Update Status</button></div>`;
- }).join("")||'<div class="empty">No orders yet.</div>';
+  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status||"Pending")}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(st=>`<option value="${st}" ${current===st.toLowerCase()?"selected":""}>${st}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"\'")}')">Update Status</button></div>`;
+ }).join("")||`<div class="empty">${activeOrderFilter==="All"?"अभी कोई ऑर्डर नहीं है।":"इस कैटेगरी में अभी कोई ऑर्डर नहीं है।"}</div>`;
+}
+async function loadOrderMode(){
+ const textEl=document.getElementById("orderModeText"),button=document.getElementById("orderModeButton");
+ try{const {data,error}=await db.from("site_settings").select("accepting_orders").eq("id",1).single();if(error)throw error;acceptingOrders=!!data.accepting_orders;renderOrderMode();}
+ catch(e){textEl.textContent="सेटिंग लोड नहीं हुई। SQL setup चलाना जरूरी है।";button.textContent="Setup Required";button.disabled=true;console.error("Order mode load error",e);}
+}
+function renderOrderMode(){
+ const textEl=document.getElementById("orderModeText"),button=document.getElementById("orderModeButton");
+ button.disabled=false;button.classList.toggle("off",!acceptingOrders);
+ button.textContent=acceptingOrders?"🟢 ORDERS ON — Click to OFF":"🔴 ORDERS OFF — Click to ON";
+ textEl.textContent=acceptingOrders?"ग्राहक अभी नए ऑर्डर कर सकते हैं।":"ग्राहकों के लिए नए ऑर्डर फिलहाल बंद हैं।";
+}
+async function toggleOrderMode(){
+ const button=document.getElementById("orderModeButton"),next=!acceptingOrders;
+ button.disabled=true;button.textContent="Saving...";
+ try{const {data,error}=await db.from("site_settings").update({accepting_orders:next,updated_at:new Date().toISOString()}).eq("id",1).select("accepting_orders").single();if(error)throw error;if(!data)throw new Error("Setting update नहीं हुई।");acceptingOrders=!!data.accepting_orders;renderOrderMode();}
+ catch(e){alert("Order ON/OFF Update Error: "+e.message);button.disabled=false;renderOrderMode();}
 }
 function subscribeToLiveOrders(){
  if(ordersChannel){db.removeChannel(ordersChannel);ordersChannel=null;}
