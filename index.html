@@ -529,7 +529,8 @@ footer p{font-size:12px;margin:4px 0}
   </section>
   <div class="admin-actions" style="margin:12px 0;position:sticky;top:72px;z-index:20;background:#fff;padding:8px;border-radius:14px">
    <button class="primary" onclick="loadOrders()">🔄 Refresh Orders</button>
-   <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Notifications</button>
+   <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Push Notifications</button>
+   <p id="pushStatus" class="deliverynote" style="grid-column:1/-1;text-align:center">लॉक स्क्रीन अलर्ट चालू करने के लिए एक बार अनुमति दें।</p>
   </div>
   <div class="order-tabs" id="orderTabs">
    <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
@@ -589,7 +590,8 @@ let products=[],cart=[],category="All";
 let pendingWhatsAppMessage="";
 const CAFE_LAT=27.927375,CAFE_LON=79.810548;
 let deliveryDistanceKm=null,deliveryCharge=10,pendingOrderSnapshot=null;
-let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
+let ordersChannel=null,notificationEnabled=false,pushNotificationsEnabled=false,lastSeenOrderIds=new Set();
+const VAPID_PUBLIC_KEY="BNYKTvl-xp7yV65zkl48TAx4PVzHCeagFhbTkus1GLK5Rg6c8ZC8hs6of7Yq-R0VrLghrYH9WrmfI-SFYY9MFBY";
 let allAdminOrders=[],activeOrderFilter="All",acceptingOrders=true,activeOrderRange="today",orderSearchText="";
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
@@ -935,7 +937,7 @@ async function handleNewOrder(order){
  lastSeenOrderIds.add(String(order.id));
  await loadOrders();
  playOrderSound(order);
- showBrowserOrderNotification(order);
+ if(!pushNotificationsEnabled)showBrowserOrderNotification(order);
 }
 function speakNewOrder(order){
  if(!notificationEnabled||!("speechSynthesis" in window))return;
@@ -975,24 +977,49 @@ function showBrowserOrderNotification(order){
  const n=new Notification("Annapurna Cafe — नया ऑर्डर!",{body:"ग्राहक "+customer+" का ऑर्डर प्राप्त हुआ। Order #"+order.id,tag:"annapurna-order-"+order.id,requireInteraction:true});
  n.onclick=()=>{window.focus();n.close();};
 }
-async function enableNotifications(){
- try{
-  if(!("Notification" in window)){alert("इस ब्राउज़र में Notifications उपलब्ध नहीं हैं।");return;}
-  const permission=await Notification.requestPermission();
-  if(permission!=="granted"){notificationEnabled=false;alert("Chrome में Annapurna Cafe की Notifications को Allow करें।");return;}
-  notificationEnabled=true;
-  localStorage.setItem("annapurnaSoundNotifications","on");
-  const b=document.getElementById("soundButton");
-  if(b){b.textContent="✓ Sound & Voice Notifications ON";b.style.background="#16834a";}
-  // User gesture unlocks audio playback for this browser session.
-  playOrderSound({customer_name:"टेस्ट"});
- }catch(e){alert("Notification सेटिंग चालू नहीं हो सकी: "+e.message);}
+function urlBase64ToUint8Array(base64String){
+ const padding="=".repeat((4-base64String.length%4)%4);
+ const raw=atob((base64String+padding).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
 }
-function restoreNotificationSetting(){
- const b=document.getElementById("soundButton");
+async function enableNotifications(){
+ const button=document.getElementById("soundButton"),status=document.getElementById("pushStatus");
+ try{
+  if(!("Notification" in window)){throw new Error("इस ब्राउज़र में Notifications उपलब्ध नहीं हैं। Chrome या Safari का उपयोग करें।");}
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Notification अनुमति Allow करें। फोन की Settings में भी Annapurna Cafe की Notifications चालू रखें।");
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError||!user)throw new Error("पहले Admin Login करें, फिर Notifications चालू करें।");
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("इस ब्राउज़र में Web Push उपलब्ध नहीं है। iPhone पर वेबसाइट को Home Screen में Add करके वहीं से खोलें।");
+  const registration=await navigator.serviceWorker.register("./service-worker.js",{scope:"./"});
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});}
+  const {error:saveError}=await db.from("admin_push_subscriptions").upsert({user_id:user.id,endpoint:subscription.endpoint,subscription:subscription.toJSON(),updated_at:new Date().toISOString()},{onConflict:"endpoint"});
+  if(saveError)throw new Error("Push subscription सेव नहीं हुई: "+saveError.message+". पहले Push Setup SQL चलाएँ।");
+  notificationEnabled=true;pushNotificationsEnabled=true;
+  localStorage.setItem("annapurnaSoundNotifications","on");
+  if(button){button.textContent="✓ Push + Sound Notifications ON";button.style.background="#16834a";}
+  if(status)status.textContent="🟢 Lock-screen Push Notifications चालू हैं। फोन में Notification Sound भी ON रखें।";
+  // A user tap unlocks audio for alerts while the admin dashboard is open.
+  playOrderSound({customer_name:"टेस्ट"});
+  if(registration.showNotification){await registration.showNotification("Annapurna Cafe — Notifications चालू",{body:"नए ऑर्डर का अलर्ट इस डिवाइस पर आएगा।",icon:"./icon-192.png",badge:"./icon-192.png",tag:"annapurna-push-enabled"});}
+ }catch(e){
+  if(status)status.textContent="⚠️ "+e.message;
+  alert("Notification Setup: "+e.message);
+ }
+}
+async function restoreNotificationSetting(){
+ const b=document.getElementById("soundButton"),status=document.getElementById("pushStatus");
  const enabled=localStorage.getItem("annapurnaSoundNotifications")==="on"&&("Notification" in window)&&Notification.permission==="granted";
  notificationEnabled=enabled;
- if(b&&enabled){b.textContent="✓ Sound & Voice Notifications ON";b.style.background="#16834a";}
+ if(enabled&&"serviceWorker" in navigator&&"PushManager" in window){
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();pushNotificationsEnabled=!!sub;
+   if(sub&&b){b.textContent="✓ Push + Sound Notifications ON";b.style.background="#16834a";}
+   if(sub&&status)status.textContent="🟢 Push Notifications इस डिवाइस पर चालू हैं।";
+  }catch(e){console.log("Push restore check failed",e);}
+ }
+ if(b&&enabled&&!pushNotificationsEnabled){b.textContent="🔔 Enable Push Notifications";}
 }
 async function updateStatus(id){
  const select=document.getElementById("status"+id),button=document.getElementById("update"+id),status=select.value;
@@ -1011,7 +1038,7 @@ if(location.hash==="#admin")showAdmin();
 loadMenu();updateCart();restoreNotificationSetting();
 
 // Register service worker for installable mobile app support.
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.log("Service worker registration failed:",err)));}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{scope:"./"}).catch(err=>console.log("Service worker registration failed:",err)));}
 </script>
 </body>
 </html>
