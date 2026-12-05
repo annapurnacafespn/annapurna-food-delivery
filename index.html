@@ -227,6 +227,54 @@ footer p{font-size:12px;margin:4px 0}
 .order-count{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:#eee;color:#333;font-size:11px;margin-left:4px;padding:0 4px}
 .order-tab.active .order-count{background:#fff;color:#241c1a}
 @media(max-width:620px){.order-control{align-items:flex-start}.order-switch{width:100%}.order-tabs{margin:5px -2px}}
+
+/* ADMIN DASHBOARD: compact spacing across the complete admin area */
+#adminPanel.container{padding:10px 12px 18px;max-width:980px}
+#adminPanel>h2{font-size:25px;line-height:1.2;margin:7px 0 12px}
+#adminPanel h3{font-size:19px;line-height:1.25;margin:8px 0}
+#adminPanel p{margin:5px 0}
+#adminPanel .admincard{padding:12px;margin:9px 0;border-radius:12px}
+#adminPanel #dashboard>h3{margin:9px 0 5px}
+#adminPanel .admin-live{margin:6px 0 8px;font-size:14px}
+#adminPanel .order-control{padding:10px 11px;margin:7px 0;gap:8px}
+#adminPanel .order-switch{padding:10px 14px;font-size:14px}
+#adminPanel .admin-actions{gap:7px;margin:7px 0}
+#adminPanel .admin-actions .primary{padding:10px 12px;font-size:14px}
+#adminPanel .soundbutton{padding:10px 12px;margin:6px 0;font-size:14px}
+#adminPanel .menu-admin{padding:12px;margin:10px 0;border-radius:12px}
+#adminPanel .menu-admin h3{margin:0 0 5px}
+#adminPanel .menu-form{gap:6px}
+#adminPanel .menu-form .field,#adminPanel .field{padding:9px 10px;margin:0;font-size:14px}
+#adminPanel .menu-form label{font-size:13px;margin:2px 0}
+#adminPanel .menu-admin-list{gap:7px;margin-top:9px}
+#adminPanel .menu-admin-row{padding:7px;gap:8px;border-radius:10px}
+#adminPanel .menu-admin-actions button{padding:7px 9px;font-size:12px}
+#adminPanel .order-tabs{gap:6px;padding:4px 0;margin:4px 0}
+#adminPanel .order-tab{padding:7px 10px;font-size:12px}
+#adminPanel #orders .admincard{padding:10px;margin:7px 0}
+#adminPanel #orders .admincard h3{font-size:16px;margin:3px 0 5px}
+#adminPanel #orders .admincard p{font-size:13px;margin:3px 0}
+#adminPanel #orders .orderitem{padding:6px 0;font-size:13px}
+#adminPanel #orders .statusselect{padding:8px;margin:5px 4px 5px 0;font-size:13px}
+#adminPanel #orders .primary{padding:9px 12px;font-size:13px}
+#adminPanel .deliverynote{margin:3px 0;font-size:12px}
+@media(max-width:620px){
+ #adminPanel.container{padding:8px 10px 14px}
+ #adminPanel>h2{font-size:22px;margin:5px 0 9px}
+ #adminPanel .admincard{padding:10px;margin:7px 0}
+ #adminPanel .order-control{padding:9px}
+ #adminPanel .order-switch{width:100%}
+ #adminPanel .admin-actions{grid-template-columns:1fr 1fr}
+ #adminPanel .admin-actions .primary{padding:10px 8px}
+ #adminPanel .menu-admin{padding:10px;margin:8px 0}
+ #adminPanel .menu-form{grid-template-columns:1fr}
+ #adminPanel .menu-form .full{grid-column:auto}
+ #adminPanel .menu-admin-row{grid-template-columns:46px minmax(0,1fr);gap:7px}
+ #adminPanel .menu-admin-row img{width:46px;height:46px}
+ #adminPanel .menu-admin-actions{grid-column:1/-1;justify-content:flex-start}
+ #adminPanel #orders .admincard{padding:9px}
+}
+
 </style>
 </head>
 <body>
@@ -581,7 +629,7 @@ function renderOrders(){
 async function loadOrderMode(){
  const textEl=document.getElementById("orderModeText"),button=document.getElementById("orderModeButton");
  try{const {data,error}=await db.from("site_settings").select("accepting_orders").eq("id",1).single();if(error)throw error;acceptingOrders=!!data.accepting_orders;renderOrderMode();}
- catch(e){textEl.textContent="सेटिंग लोड नहीं हुई। SQL setup चलाना जरूरी है।";button.textContent="Setup Required";button.disabled=true;console.error("Order mode load error",e);}
+ catch(e){textEl.textContent="सेटिंग लोड नहीं हुई: "+(e?.message||"Supabase से जवाब नहीं मिला")+". SQL और Table permissions जाँचें।";button.textContent="Setup Required";button.disabled=true;console.error("Order mode load error",e);}
 }
 function renderOrderMode(){
  const textEl=document.getElementById("orderModeText"),button=document.getElementById("orderModeButton");
