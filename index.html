@@ -312,6 +312,32 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel .menu-admin-row img{width:42px;height:42px}
 }
 
+
+/* Keep Customer Orders control at the top-right of the dashboard */
+#adminPanel .admin-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0 7px}
+#adminPanel .admin-dashboard-head>div{min-width:0;flex:1}
+#adminPanel .admin-dashboard-head h3{margin:2px 0 3px;font-size:19px;line-height:1.2}
+#adminPanel .admin-dashboard-head .admin-live{margin:3px 0 0;font-size:12px}
+#adminPanel .admin-dashboard-head .order-control{flex:0 0 auto;width:auto;max-width:58%;margin:0;padding:7px 8px;gap:7px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap}
+#adminPanel .admin-dashboard-head .order-control>div{min-width:0}
+#adminPanel .admin-dashboard-head .order-control b{font-size:12px;white-space:nowrap}
+#adminPanel .admin-dashboard-head .order-control .deliverynote{font-size:10px;white-space:nowrap}
+#adminPanel .admin-dashboard-head .order-switch{width:auto;max-width:190px;padding:8px 10px;font-size:11px;white-space:nowrap;line-height:1.15}
+@media(max-width:620px){
+ #adminPanel .admin-dashboard-head{gap:6px;align-items:center}
+ #adminPanel .admin-dashboard-head h3{font-size:16px}
+ #adminPanel .admin-dashboard-head .admin-live{font-size:10px}
+ #adminPanel .admin-dashboard-head .order-control{max-width:61%;padding:6px;gap:5px}
+ #adminPanel .admin-dashboard-head .order-control b{font-size:11px}
+ #adminPanel .admin-dashboard-head .order-control .deliverynote{font-size:9px;white-space:normal;line-height:1.1}
+ #adminPanel .admin-dashboard-head .order-switch{max-width:132px;padding:8px 7px;font-size:10px;white-space:normal}
+}
+@media(max-width:380px){
+ #adminPanel .admin-dashboard-head{align-items:flex-start}
+ #adminPanel .admin-dashboard-head .order-control{flex-direction:column;align-items:stretch;max-width:56%}
+ #adminPanel .admin-dashboard-head .order-switch{max-width:none;width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -387,9 +413,13 @@ footer p{font-size:12px;margin:4px 0}
   <p id="loginMessage"></p>
  </div>
  <div id="dashboard" style="display:none">
-  <h3>Orders Dashboard</h3>
-  <div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div>
-  <h3>📦 Orders Dashboard</h3>
+  <div class="admin-dashboard-head">
+   <div><h3>📦 Orders Dashboard</h3><div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div></div>
+   <section class="order-control" id="orderControlTop">
+    <div><b>🛎️ Customer Orders</b><div id="orderModeText" class="deliverynote">ऑर्डर लेने की स्थिति जाँची जा रही है...</div></div>
+    <button class="order-switch" id="orderModeButton" type="button" onclick="toggleOrderMode()">Loading...</button>
+   </section>
+  </div>
   <div class="order-tabs" id="orderTabs">
    <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
    <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
@@ -400,10 +430,6 @@ footer p{font-size:12px;margin:4px 0}
    <button class="order-tab" data-status="Cancelled" onclick="setOrderFilter('Cancelled',this)">Cancelled <span class="order-count" id="countCancelled">0</span></button>
   </div>
   <div id="orders"></div>
-  <section class="order-control">
-   <div><b>🛎️ Customer Orders</b><div id="orderModeText" class="deliverynote">ऑर्डर लेने की स्थिति जाँची जा रही है...</div></div>
-   <button class="order-switch" id="orderModeButton" type="button" onclick="toggleOrderMode()">Loading...</button>
-  </section>
   <div class="admin-actions">
    <button class="primary" onclick="loadOrders()">Refresh Orders</button>
    <button class="primary" onclick="adminLogout()">Logout</button>
