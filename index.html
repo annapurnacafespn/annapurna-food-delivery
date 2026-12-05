@@ -393,21 +393,6 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel .menu-admin-actions button{font-size:9px;padding:4px 1px}
 }
 
-
-/* FIX: confirmation is a modal and must stay hidden until a valid non-empty cart is confirmed */
-.confirm-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(20,12,10,.62);padding:18px;align-items:center;justify-content:center;overflow-y:auto}
-.confirm-overlay.show{display:flex!important}
-.confirm-box{width:min(100%,520px);max-height:90vh;overflow-y:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.28)}
-.confirm-box h2{margin:0 0 10px;font-size:21px}
-.confirm-note{color:#666;font-size:13px;line-height:1.5;margin:8px 0}
-.confirm-items{margin:12px 0;border-top:1px solid #eee;border-bottom:1px solid #eee;padding:6px 0}
-.confirm-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0}
-.confirm-total{font-size:18px;font-weight:900;border-top:1px dashed #ddd;margin-top:6px;padding-top:12px}
-.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
-.confirm-actions button{min-height:46px;border:0;border-radius:11px;font-weight:850}
-.cancel-confirm{background:#eee;color:#333}
-#adminPanel[hidden]{display:none!important}
-
 </style>
 </head>
 <body>
@@ -457,9 +442,7 @@ footer p{font-size:12px;margin:4px 0}
 <section class="cartsection" id="cartSection">
  <h2>🛒 Your Cart</h2>
  <div id="cartItems" class="empty">Your cart is empty</div>
- <div class="charge-row"><span>Food Subtotal</span><b>₹<span id="subtotal">0.00</span></b></div>
- <div class="charge-row"><span>Delivery Charge <small id="deliveryDistanceLabel">(पहले 1 KM तक न्यूनतम ₹10)</small></span><b>₹<span id="deliveryCharge">0.00</span></b></div>
- <div class="totalrow"><span>Grand Total</span><span>₹<span id="total">0</span></span></div>
+ <div class="totalrow"><span>Total Amount</span><span>₹<span id="total">0</span></span></div>
  <p class="deliverynote">Delivery details भरकर अपना ऑर्डर पूरा करें।</p>
  <h3>Delivery Information</h3>
  <div class="checkout">
@@ -473,25 +456,9 @@ footer p{font-size:12px;margin:4px 0}
 </section>
 </div>
 </main>
-<div class="confirm-overlay" id="orderConfirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmOrderTitle">
- <div class="confirm-box">
-  <h2 id="confirmOrderTitle">🧾 Confirm Your Order</h2>
-  <p class="confirm-note">ऑर्डर भेजने से पहले अपनी पूरी जानकारी जाँच लें। YES करने पर ऑर्डर वेबसाइट/Admin में सेव होगा और WhatsApp खुलेगा।</p>
-  <div id="confirmCustomerDetails" class="confirm-note"></div>
-  <div id="confirmItems" class="confirm-items"></div>
-  <div class="confirm-line"><span>Food Subtotal</span><b>₹<span id="confirmSubtotal">0.00</span></b></div>
-  <div class="confirm-line"><span>Delivery Charge <small id="confirmDistance">(road distance)</small></span><b>₹<span id="confirmDelivery">10.00</span></b></div>
-  <div class="confirm-line confirm-total"><span>Grand Total</span><span>₹<span id="confirmGrandTotal">0.00</span></span></div>
-  <p class="confirm-note">YES दबाने पर एक ही ऑर्डर वेबसाइट पर सेव होगा। WhatsApp में वही ऑर्डर मैसेज खुलेगा; वहाँ Send दबाना होगा।</p>
-  <div class="confirm-actions">
-   <button type="button" class="cancel-confirm" id="cancelConfirmButton" onclick="cancelOrderConfirmation()">NO – CANCEL</button>
-   <button type="button" class="primary" id="yesConfirmButton" onclick="confirmAndPlaceOrder()">YES – CONFIRM ORDER</button>
-  </div>
- </div>
-</div>
 <button class="floating" onclick="goCart()">🛒 View Cart • ₹<span id="floatingTotal">0</span></button>
 
-<section id="adminPanel" class="container" hidden>
+<section id="adminPanel" class="container">
  <h2>🔐 Annapurna Cafe Admin</h2>
  <div id="loginBox" class="admincard">
   <h3>Admin Login</h3>
@@ -549,7 +516,12 @@ footer p{font-size:12px;margin:4px 0}
     <input class="field" id="menuItemName" required maxlength="100" placeholder="Item Name">
     <input class="field" id="menuItemPrice" required type="number" min="1" step="1" placeholder="Price (₹)">
     <select class="field" id="menuItemCategory" required><option value="">Select Category</option><option>Snacks</option><option>Sandwiches</option><option>Pizza</option><option>Burgers</option><option>Beverages</option><option>Juices</option></select>
-    <input class="field" id="menuItemImage" type="url" placeholder="Food Photo URL (https://...)">
+    <input class="field" id="menuItemImage" type="url" placeholder="Food Photo URL (optional)https://...">
+    <label class="field full" style="display:block">📷 Food Photo Upload
+     <input id="menuItemPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:8px">
+     <small class="deliverynote">JPG, PNG या WEBP · अधिकतम 5 MB</small>
+    </label>
+    <img id="menuPhotoPreview" class="menu-photo-preview full" alt="Food photo preview" style="display:none;width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#fff0e8">
     <label class="full"><input id="menuItemAvailable" type="checkbox" checked> ग्राहक की वेबसाइट पर उपलब्ध दिखाएँ</label>
     <button class="primary full" id="menuSaveButton" type="submit">➕ Add Menu Item</button>
     <button class="menu-secondary full" id="menuCancelButton" type="button" onclick="resetMenuForm()" style="display:none">Cancel Edit</button>
@@ -575,9 +547,6 @@ const SUPABASE_URL="https://afxdvxqmajpwnplposzt.supabase.co";
 const SUPABASE_KEY="sb_publishable_raDHGsiS4NpkH8oaw-lLmA_srbolRP_";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const CAFE_WHATSAPP="916393039484";
-let pendingWhatsAppMessage="";
-const CAFE_LAT=27.927375,CAFE_LON=79.810548;
-let deliveryDistanceKm=null,deliveryCharge=10,pendingOrderSnapshot=null;
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
@@ -631,123 +600,56 @@ function changeQty(id,amount){
  item.quantity+=amount;if(item.quantity<=0)cart=cart.filter(x=>Number(x.id)!==Number(id));updateCart();
 }
 function updateCart(){
- let subtotal=0,count=0;const box=document.getElementById("cartItems");
- box.innerHTML=cart.map(x=>{subtotal+=x.price*x.quantity;count+=x.quantity;return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;}).join("")||"Your cart is empty";
- const grandTotal=cart.length?subtotal+deliveryCharge:0;
- document.getElementById("subtotal").textContent=subtotal.toFixed(2);
- const chargeEl=document.getElementById("deliveryCharge");if(chargeEl)chargeEl.textContent=(cart.length?deliveryCharge:0).toFixed(2);
- document.getElementById("total").textContent=grandTotal.toFixed(2);document.getElementById("cartCount").textContent=count;document.getElementById("floatingTotal").textContent=grandTotal.toFixed(2);renderMenu();
+ let total=0,count=0;const box=document.getElementById("cartItems");
+ box.innerHTML=cart.map(x=>{total+=x.price*x.quantity;count+=x.quantity;return `<div class="cartrow"><div><b>${safe(x.name)}</b><br>₹${x.price}</div><div class="qty"><button onclick="changeQty(${Number(x.id)},-1)">−</button><b style="padding:8px">${x.quantity}</b><button onclick="changeQty(${Number(x.id)},1)">+</button></div><b>₹${x.price*x.quantity}</b></div>`;}).join("")||"Your cart is empty";
+ document.getElementById("total").textContent=total;document.getElementById("cartCount").textContent=count;document.getElementById("floatingTotal").textContent=total;renderMenu();
 }
 function goCart(){document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});}
 
-function getCustomerPosition(){
- return new Promise((resolve,reject)=>{
-  if(!navigator.geolocation){reject(new Error("इस मोबाइल में Location उपलब्ध नहीं है।"));return;}
-  navigator.geolocation.getCurrentPosition(resolve,error=>{
-   const messages={1:"डिलीवरी दूरी जानने के लिए Location permission Allow करें।",2:"आपकी Location नहीं मिल पाई। GPS चालू करके फिर कोशिश करें।",3:"Location मिलने में समय लगा। फिर कोशिश करें।"};
-   reject(new Error(messages[error.code]||"Customer location प्राप्त नहीं हुई।"));
-  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
- });
-}
-async function calculateDelivery(position){
- const lat=position.coords.latitude,lon=position.coords.longitude;
- const url=`https://router.project-osrm.org/route/v1/driving/${CAFE_LON},${CAFE_LAT};${lon},${lat}?overview=false`;
- const response=await fetch(url,{headers:{"Accept":"application/json"}});
- if(!response.ok)throw new Error("Road distance service अभी उपलब्ध नहीं है। कुछ देर बाद कोशिश करें।");
- const data=await response.json();
- if(data.code!=="Ok"||!Array.isArray(data.routes)||!data.routes.length)throw new Error("आपके पते तक सड़क का रास्ता नहीं मिला।");
- deliveryDistanceKm=Math.round((Number(data.routes[0].distance)/1000)*100)/100;
- if(!Number.isFinite(deliveryDistanceKm)||deliveryDistanceKm<=0||deliveryDistanceKm>100)throw new Error("यह डिलीवरी लोकेशन उपलब्ध दूरी सीमा से बाहर है।");
- deliveryCharge=Math.round(Math.max(10,deliveryDistanceKm*10)*100)/100;
- const label=document.getElementById("deliveryDistanceLabel");if(label)label.textContent=`(${deliveryDistanceKm.toFixed(2)} KM सड़क दूरी)`;
- updateCart();return {distanceKm:deliveryDistanceKm,charge:deliveryCharge};
-}
-function showOrderConfirmation(name,phone,address){
- if(!Array.isArray(cart)||cart.length===0){const m=document.getElementById("message");m.textContent="आपका Cart खाली है। पहले Menu से सामान जोड़ें।";m.style.color="red";return false;}
- const subtotal=cart.reduce((sum,x)=>sum+x.price*x.quantity,0);
- if(!Number.isFinite(subtotal)||subtotal<=0){const m=document.getElementById("message");m.textContent="Cart का कुल मूल्य सही नहीं है। कृपया सामान दोबारा चुनें।";m.style.color="red";return false;}
- const total=Math.round((subtotal+deliveryCharge)*100)/100;
- pendingOrderSnapshot={name,phone,address,items:cart.map(x=>({...x})),subtotal,total,distanceKm:deliveryDistanceKm,charge:deliveryCharge};
- document.getElementById("confirmCustomerDetails").innerHTML=`<b>नाम:</b> ${safe(name)} &nbsp; <b>मोबाइल:</b> ${safe(phone)}<br><b>पता:</b> ${safe(address)}<br><b>PIN:</b> ${DELIVERY_PIN}`;
- document.getElementById("confirmItems").innerHTML=pendingOrderSnapshot.items.map(x=>`<div class="confirm-line"><span>${safe(x.name)} × ${x.quantity}</span><b>₹${(x.price*x.quantity).toFixed(2)}</b></div>`).join("");
- document.getElementById("confirmSubtotal").textContent=subtotal.toFixed(2);
- document.getElementById("confirmDelivery").textContent=deliveryCharge.toFixed(2);
- document.getElementById("confirmDistance").textContent=`(${deliveryDistanceKm.toFixed(2)} KM सड़क दूरी)`;
- document.getElementById("confirmGrandTotal").textContent=total.toFixed(2);
- document.getElementById("orderConfirmOverlay").classList.add("show");
- return true;
-}
-function cancelOrderConfirmation(){
- document.getElementById("orderConfirmOverlay").classList.remove("show");pendingOrderSnapshot=null;
-}
 async function placeOrder(){
  const name=document.getElementById("customerName").value.trim();
  const phone=document.getElementById("phone").value.trim();
  const address=document.getElementById("address").value.trim();
+ const fullAddress=address+"\nPIN Code: "+DELIVERY_PIN;
  const message=document.getElementById("message"),button=document.getElementById("orderButton");
+ try{const {data:settings,error:settingsError}=await db.from("site_settings").select("accepting_orders").eq("id",1).maybeSingle();if(settingsError)throw settingsError;if(settings&&settings.accepting_orders===false){message.textContent="अभी नए ऑर्डर लेना बंद है। कृपया कुछ समय बाद दोबारा कोशिश करें।";message.style.color="#c62828";return;}}catch(e){message.textContent="ऑर्डर की उपलब्धता जाँची नहीं जा सकी। कृपया थोड़ी देर बाद कोशिश करें।";message.style.color="#c62828";return;}
  if(!name||!phone||!address){message.textContent="कृपया नाम, मोबाइल नंबर और पूरा पता भरें।";message.style.color="red";return;}
  if(!/^[6-9]\d{9}$/.test(phone)){message.textContent="सही 10 अंकों का मोबाइल नंबर भरें।";message.style.color="red";return;}
  if(!cart.length){message.textContent="आपका Cart खाली है।";message.style.color="red";return;}
+ button.disabled=true;button.textContent="PLEASE WAIT...";message.textContent="Order भेजा जा रहा है...";
+ const orderItemsForMessage=cart.map(x=>({name:x.name,quantity:x.quantity,price:x.price}));
+ const items=cart.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
  try{
-  const {data:settings,error:settingsError}=await db.from("site_settings").select("accepting_orders").eq("id",1).maybeSingle();
-  if(settingsError)throw settingsError;
-  if(settings&&settings.accepting_orders===false)throw new Error("अभी नए ऑर्डर लेना बंद है। कृपया कुछ समय बाद दोबारा कोशिश करें।");
-  button.disabled=true;button.textContent="LOCATION CHECK...";message.textContent="डिलीवरी की सड़क दूरी और चार्ज निकाला जा रहा है...";message.style.color="#555";
-  const position=await getCustomerPosition();await calculateDelivery(position);
-  showOrderConfirmation(name,phone,address);message.textContent="कृपया Order Summary में YES या NO चुनें।";message.style.color="#16834a";
- }catch(e){message.textContent="Order Error: "+e.message;message.style.color="red";}
- finally{button.disabled=false;button.textContent="PLACE ORDER";}
-}
-async function confirmAndPlaceOrder(){
- if(!pendingOrderSnapshot||!pendingOrderSnapshot.items||pendingOrderSnapshot.items.length===0||!cart.length){cancelOrderConfirmation();alert("आपका Cart खाली है। पहले सामान चुनें।");return;}
- const snap=pendingOrderSnapshot,yes=document.getElementById("yesConfirmButton"),no=document.getElementById("cancelConfirmButton"),message=document.getElementById("message");
- yes.disabled=true;no.disabled=true;yes.textContent="PLACING ORDER...";
- // Open a tab synchronously from the user's YES tap; it will be redirected to WhatsApp after DB success.
- let waWindow=null;try{waWindow=window.open("about:blank","_blank");}catch(e){}
- try{
-  const {data:settings,error:settingsError}=await db.from("site_settings").select("accepting_orders").eq("id",1).maybeSingle();
-  if(settingsError)throw settingsError;
-  if(settings&&settings.accepting_orders===false)throw new Error("अभी नए ऑर्डर बंद हैं।");
-  const items=snap.items.map(x=>({menu_item_id:x.id,quantity:x.quantity}));
-  const {data,error}=await db.rpc("place_customer_order",{
-   p_customer_name:snap.name,p_phone:snap.phone,
-   p_address:snap.address+"\nPIN Code: "+DELIVERY_PIN,
-   p_items:items,p_delivery_distance_km:snap.distanceKm
-  });
+  const {data,error}=await db.rpc("place_customer_order",{p_customer_name:name,p_phone:phone,p_address:fullAddress,p_items:items});
   if(error)throw error;
   const result=Array.isArray(data)?data[0]:data;
   if(!result||!result.order_id)throw new Error("Order ID प्राप्त नहीं हुआ।");
-  const orderId=result.order_id;
-  const foodSubtotal=Number(result.food_subtotal??snap.subtotal);
-  const fee=Number(result.delivery_charge??snap.charge);
-  const total=Number(result.total_amount??(foodSubtotal+fee));
+  const orderId=result.order_id,total=result.total_amount;
   pendingWhatsAppMessage=[
    "Annapurna Cafe - New Order",
    "Order ID: #"+orderId,
-   "Customer: "+snap.name,
-   "Mobile: "+snap.phone,
-   "Address: "+snap.address+"\nPIN Code: "+DELIVERY_PIN,
-   ...snap.items.map(x=>x.name+" x "+x.quantity+" = Rs."+(x.price*x.quantity).toFixed(2)),
-   "Food Subtotal: Rs."+foodSubtotal.toFixed(2),
-   "Road Distance: "+Number(result.delivery_distance_km??snap.distanceKm).toFixed(2)+" KM",
-   "Delivery Charge: Rs."+fee.toFixed(2),
-   "Grand Total: Rs."+total.toFixed(2)
+   "Customer: "+name,
+   "Mobile: "+phone,
+   "Address: "+fullAddress,
+   ...orderItemsForMessage.map(x=>x.name+" x "+x.quantity+" = Rs."+(x.price*x.quantity)),
+   "Total Amount: Rs."+total,
+   "Delivery PIN: 242307"
   ].join("\n");
-  document.getElementById("orderConfirmOverlay").classList.remove("show");pendingOrderSnapshot=null;
-  cart=[];deliveryDistanceKm=null;deliveryCharge=10;updateCart();
+  cart=[];updateCart();
   message.style.color="green";
-  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Grand Total: ₹${safe(total.toFixed(2))}</p><p>ऑर्डर Admin Dashboard में सेव हो गया है। WhatsApp में Send दबाकर कैफे को भी भेजें।</p><button class="primary" type="button" onclick="sendOrderWhatsApp()">📲 WhatsApp पर ऑर्डर भेजें</button>`;
-  document.getElementById("trackOrderId").value=String(orderId);document.getElementById("trackPhone").value=snap.phone;
-  document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});await trackOrder();
-  const waUrl="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
-  if(waWindow&&!waWindow.closed){waWindow.location.href=waUrl;}else{window.location.href=waUrl;}
- }catch(e){if(waWindow&&!waWindow.closed)waWindow.close();message.textContent="Order Error: "+e.message;message.style.color="red";}
- finally{yes.disabled=false;no.disabled=false;yes.textContent="YES – CONFIRM ORDER";}
+  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Total Amount: ₹${safe(total)}</p><p>नीचे दिए गए Track Order सेक्शन में आपका ऑर्डर खुल रहा है।</p><button class="primary" type="button" onclick="sendOrderWhatsApp()">📲 WhatsApp पर ऑर्डर भेजें</button>`;
+  document.getElementById("trackOrderId").value=String(orderId);
+  document.getElementById("trackPhone").value=phone;
+  document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});
+  await trackOrder();
+ }catch(e){message.textContent="Order Error: "+e.message;message.style.color="red";}
+ finally{button.disabled=false;button.textContent="PLACE ORDER";}
 }
+
 function sendOrderWhatsApp(){
- if(!pendingWhatsAppMessage){alert("ऑर्डर का WhatsApp मैसेज तैयार नहीं है।");return;}
+ if(!pendingWhatsAppMessage){alert("ऑर्डर का WhatsApp मैसेज तैयार नहीं है। कृपया ऑर्डर दोबारा जाँचें।");return;}
  const url="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
- window.open(url,"_blank");
+ window.location.href=url;
 }
 
 let trackingTimer=null;
@@ -799,8 +701,8 @@ async function refreshTracking(){
  if(!error&&data?.order)renderTracking(data);
 }
 
-function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").hidden=false;document.getElementById("adminPanel").style.display="block";}
-function showCustomer(){document.getElementById("customerPanel").style.display="block";document.querySelector(".floating").style.display="";document.getElementById("adminPanel").style.display="none";document.getElementById("adminPanel").hidden=true;document.getElementById("orderConfirmOverlay").classList.remove("show");}
+function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").style.display="block";}
+function showCustomer(){document.getElementById("customerPanel").style.display="block";document.querySelector(".floating").style.display="";document.getElementById("adminPanel").style.display="none";}
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin")showAdmin();else showCustomer();});
 
 async function adminLogin(){
@@ -832,15 +734,18 @@ function renderAdminMenu(items){
  return `<article class="menu-admin-row"><div class="menu-admin-photo">${image}</div><div class="menu-admin-info"><b>${safe(p.name)}</b><small>₹${Number(p.price)} · ${safe(p.category||"Uncategorized")}</small><small class="menu-availability ${p.is_available?"is-visible":"is-hidden"}">${p.is_available?"● Available":"● Hidden"}</small></div><div class="menu-admin-actions"><button class="menu-edit" type="button" aria-label="Edit ${safe(p.name)}" onclick="editMenuItem(${Number(p.id)})">✏️</button><button class="menu-toggle" type="button" aria-label="${p.is_available?"Hide":"Show"} ${safe(p.name)}" onclick="toggleMenuAvailability(${Number(p.id)},${!p.is_available})">${p.is_available?"Hide":"Show"}</button><button class="menu-delete" type="button" aria-label="Delete ${safe(p.name)}" onclick="deleteMenuItem(${Number(p.id)})">🗑</button></div></article>`;}).join("");
 }
 function menuMessage(message,isError=false){const el=document.getElementById("menuAdminMessage");el.textContent=message;el.style.color=isError?"#b42318":"#16834a";}
-function resetMenuForm(){document.getElementById("menuItemForm").reset();document.getElementById("menuItemId").value="";document.getElementById("menuItemAvailable").checked=true;document.getElementById("menuSaveButton").textContent="➕ Add Menu Item";document.getElementById("menuCancelButton").style.display="none";}
+function resetMenuForm(){document.getElementById("menuItemForm").reset();document.getElementById("menuItemId").value="";document.getElementById("menuItemAvailable").checked=true;document.getElementById("menuSaveButton").textContent="➕ Add Menu Item";document.getElementById("menuCancelButton").style.display="none";const preview=document.getElementById("menuPhotoPreview");preview.removeAttribute("src");preview.style.display="none";}
+function previewMenuPhoto(){const file=document.getElementById("menuItemPhotoFile").files[0],preview=document.getElementById("menuPhotoPreview");if(!file){preview.style.display="none";return;}if(!["image/jpeg","image/png","image/webp"].includes(file.type)){menuMessage("कृपया JPG, PNG या WEBP फोटो चुनें।",true);document.getElementById("menuItemPhotoFile").value="";return;}if(file.size>5*1024*1024){menuMessage("फोटो 5 MB से छोटी होनी चाहिए।",true);document.getElementById("menuItemPhotoFile").value="";return;}preview.src=URL.createObjectURL(file);preview.style.display="block";}
+document.addEventListener("DOMContentLoaded",()=>{const picker=document.getElementById("menuItemPhotoFile");if(picker)picker.addEventListener("change",previewMenuPhoto);});
+async function uploadMenuPhoto(file){const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=`menu/${Date.now()}-${Math.random().toString(36).slice(2,9)}.${ext}`;const {data,error}=await db.storage.from("menu-photos").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(error)throw error;const {data:publicData}=db.storage.from("menu-photos").getPublicUrl(data.path);return publicData.publicUrl;}
 function editMenuItem(id){const p=(window.adminMenuItems||[]).find(x=>Number(x.id)===Number(id));if(!p)return;
- document.getElementById("menuItemId").value=p.id;document.getElementById("menuItemName").value=p.name||"";document.getElementById("menuItemPrice").value=p.price;document.getElementById("menuItemCategory").value=p.category||"";document.getElementById("menuItemImage").value=p.image_url||"";document.getElementById("menuItemAvailable").checked=!!p.is_available;document.getElementById("menuSaveButton").textContent="💾 Save Changes";document.getElementById("menuCancelButton").style.display="block";document.getElementById("menuManagement").scrollIntoView({behavior:"smooth",block:"start"});}
+ document.getElementById("menuItemId").value=p.id;document.getElementById("menuItemName").value=p.name||"";document.getElementById("menuItemPrice").value=p.price;document.getElementById("menuItemCategory").value=p.category||"";document.getElementById("menuItemImage").value=p.image_url||"";document.getElementById("menuItemPhotoFile").value="";const preview=document.getElementById("menuPhotoPreview");if(p.image_url){preview.src=p.image_url;preview.style.display="block";}else{preview.removeAttribute("src");preview.style.display="none";}document.getElementById("menuItemAvailable").checked=!!p.is_available;document.getElementById("menuSaveButton").textContent="💾 Save Changes";document.getElementById("menuCancelButton").style.display="block";document.getElementById("menuManagement").scrollIntoView({behavior:"smooth",block:"start"});}
 async function saveMenuItem(event){event.preventDefault();const id=document.getElementById("menuItemId").value;
  const item={name:document.getElementById("menuItemName").value.trim(),price:Number(document.getElementById("menuItemPrice").value),category:document.getElementById("menuItemCategory").value,image_url:document.getElementById("menuItemImage").value.trim()||null,is_available:document.getElementById("menuItemAvailable").checked};
  if(!item.name||!Number.isFinite(item.price)||item.price<=0){menuMessage("Item का नाम और सही कीमत भरें।",true);return;}
- const button=document.getElementById("menuSaveButton");button.disabled=true;button.textContent="Saving...";
- try{const result=id?await db.from("menu_items").update(item).eq("id",id).select("id").single():await db.from("menu_items").insert(item).select("id").single();if(result.error)throw result.error;if(!result.data)throw new Error("Database में बदलाव सेव नहीं हुआ।");resetMenuForm();await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(id?"Menu item सफलतापूर्वक अपडेट हो गया।":"नया Menu item सफलतापूर्वक जोड़ दिया गया।");}
- catch(e){menuMessage("Save Error: "+e.message,true);}finally{button.disabled=false;button.textContent=document.getElementById("menuItemId").value?"💾 Save Changes":"➕ Add Menu Item";}}
+ const button=document.getElementById("menuSaveButton"),photoFile=document.getElementById("menuItemPhotoFile").files[0];button.disabled=true;button.textContent="फोटो/आइटम सेव हो रहा है...";
+ try{if(photoFile){if(!["image/jpeg","image/png","image/webp"].includes(photoFile.type)||photoFile.size>5*1024*1024)throw new Error("JPG, PNG या WEBP फोटो चुनें जो 5 MB से छोटी हो।");item.image_url=await uploadMenuPhoto(photoFile);}const result=id?await db.from("menu_items").update(item).eq("id",id).select("id").single():await db.from("menu_items").insert(item).select("id").single();if(result.error)throw result.error;if(!result.data)throw new Error("Database में बदलाव सेव नहीं हुआ।");resetMenuForm();await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(id?"Menu item और फोटो सफलतापूर्वक अपडेट हो गए।":"नया Menu item और फोटो सफलतापूर्वक जोड़ दिए गए।");}
+ catch(e){menuMessage("Save Error: "+e.message+(String(e.message).toLowerCase().includes("bucket")?" — पहले Supabase Storage SQL Setup चलाएँ।":""),true);}finally{button.disabled=false;button.textContent=document.getElementById("menuItemId").value?"💾 Save Changes":"➕ Add Menu Item";}}
 async function toggleMenuAvailability(id,available){const {error}=await db.from("menu_items").update({is_available:available}).eq("id",id);if(error){menuMessage("Availability Update Error: "+error.message,true);return;}await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage(available?"Item ग्राहक की वेबसाइट पर दिखने लगेगा।":"Item ग्राहक की वेबसाइट से छिपा दिया गया।");}
 async function deleteMenuItem(id){const p=(window.adminMenuItems||[]).find(x=>Number(x.id)===Number(id));if(!p||!confirm('"'+p.name+'" को मेन्यू से हमेशा के लिए हटाना चाहते हैं?'))return;const {error}=await db.from("menu_items").delete().eq("id",id);if(error){menuMessage("Delete Error: "+error.message,true);return;}await Promise.all([loadAdminMenu(),loadMenu()]);menuMessage("Menu item delete कर दिया गया।");}
 
@@ -966,8 +871,7 @@ async function adminLogout(){
  if(ordersChannel){await db.removeChannel(ordersChannel);ordersChannel=null;}
  await db.auth.signOut();location.hash="";location.reload();
 }
-if(location.hash==="#admin")showAdmin();else showCustomer();
-document.getElementById("orderConfirmOverlay").classList.remove("show");
+if(location.hash==="#admin")showAdmin();
 loadMenu();updateCart();
 
 // Register service worker for installable mobile app support.
