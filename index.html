@@ -338,6 +338,34 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel .admin-dashboard-head .order-switch{max-width:none;width:100%}
 }
 
+
+/* Order dashboard inspired by a compact mobile commerce dashboard */
+#adminPanel .order-overview{margin:5px 0 8px}
+#adminPanel .order-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0 8px}
+#adminPanel .order-search{display:flex;align-items:center;gap:7px;flex:1 1 220px;min-width:0;background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:0 10px;color:#777}
+#adminPanel .order-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;padding:10px 0;font-size:13px;color:#222}
+#adminPanel .order-range{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:2px 0}
+#adminPanel .range-btn{border:1px solid #e6e6e6;background:#fff;color:#444;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+#adminPanel .range-btn.active{background:#241c1a;color:#fff;border-color:#241c1a}
+#adminPanel .order-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:7px 0 9px}
+#adminPanel .order-stat{background:#fff;border:1px solid #e9e9e9;border-radius:10px;padding:9px;min-width:0;box-shadow:0 1px 4px rgba(0,0,0,.035)}
+#adminPanel .order-stat span{display:block;font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminPanel .order-stat b{display:block;font-size:18px;line-height:1.25;margin:5px 0 2px;color:#222;overflow-wrap:anywhere}
+#adminPanel .order-stat small{display:block;font-size:9px;color:#888}
+#adminPanel #orders .admincard{position:relative}
+#adminPanel #orders .order-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#adminPanel #orders .order-card-head h3{margin:0;font-size:14px}
+#adminPanel #orders .order-date{font-size:10px;color:#888;white-space:nowrap}
+#adminPanel #orders .order-status-pill{display:inline-block;border-radius:20px;padding:3px 7px;background:#fff4e5;color:#9a5b00;font-size:10px;font-weight:800}
+@media(max-width:620px){
+ #adminPanel .order-tools{display:block}
+ #adminPanel .order-search{margin-bottom:6px}
+ #adminPanel .order-range{justify-content:flex-start}
+ #adminPanel .order-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #adminPanel .order-stat{padding:8px}
+ #adminPanel .order-stat b{font-size:16px}
+}
+
 </style>
 </head>
 <body>
@@ -420,6 +448,23 @@ footer p{font-size:12px;margin:4px 0}
     <button class="order-switch" id="orderModeButton" type="button" onclick="toggleOrderMode()">Loading...</button>
    </section>
   </div>
+  <section class="order-overview" aria-label="Order overview">
+   <div class="order-tools">
+    <label class="order-search">⌕ <input id="adminOrderSearch" type="search" placeholder="Search order, customer or phone..." oninput="orderSearchText=this.value.toLowerCase().trim();renderOrders()"></label>
+    <div class="order-range" role="group" aria-label="Date range">
+     <button type="button" class="range-btn active" data-range="today" onclick="setOrderRange('today',this)">Today</button>
+     <button type="button" class="range-btn" data-range="7" onclick="setOrderRange('7',this)">7 days</button>
+     <button type="button" class="range-btn" data-range="30" onclick="setOrderRange('30',this)">30 days</button>
+     <button type="button" class="range-btn" data-range="all" onclick="setOrderRange('all',this)">All</button>
+    </div>
+   </div>
+   <div class="order-stats">
+    <article class="order-stat"><span>📦 Orders</span><b id="statOrders">0</b><small>Selected period</small></article>
+    <article class="order-stat"><span>🛍️ Ordered Items</span><b id="statItems">0</b><small>Total quantities</small></article>
+    <article class="order-stat"><span>₹ Avg. Order Value</span><b id="statAverage">₹0</b><small>Per order</small></article>
+    <article class="order-stat"><span>💰 Total Order Value</span><b id="statRevenue">₹0</b><small>Selected period</small></article>
+   </div>
+  </section>
   <div class="order-tabs" id="orderTabs">
    <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
    <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
@@ -472,7 +517,7 @@ const CAFE_WHATSAPP="916393039484";
 
 let products=[],cart=[],category="All";
 let ordersChannel=null,notificationEnabled=false,lastSeenOrderIds=new Set();
-let allAdminOrders=[],activeOrderFilter="All",acceptingOrders=true;
+let allAdminOrders=[],activeOrderFilter="All",acceptingOrders=true,activeOrderRange="today",orderSearchText="";
 
 const foodIcons={"Veg Maggi":"🍜","Roast Sandwich":"🥪","Raw Sandwich":"🥪","Sandwich Pizza":"🍕","Chai":"☕","Band Makkhan":"🍞","Cold Coffee":"🥤","Mosambi Juice":"🍹","Anar Juice":"🍹","Nimbu Pani":"🍋","Jal Jeera":"🥤","Burger":"🍔","Pani Puri":"🥗","Cheese Burger":"🍔","Cheese Sandwich":"🥪","Water":"💧","Dhai Chatni Puri Chat":"🥗"};
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -673,10 +718,24 @@ function setOrderFilter(filter,button){
  document.querySelectorAll("#orderTabs .order-tab").forEach(x=>x.classList.toggle("active",x===button));
  renderOrders();
 }
+function setOrderRange(range,button){
+ activeOrderRange=range;
+ document.querySelectorAll("#adminPanel .range-btn").forEach(x=>x.classList.toggle("active",x===button));
+ renderOrders();
+}
+function orderInSelectedRange(order){
+ if(activeOrderRange==="all")return true;
+ const date=new Date(order.created_at||order.createdAt||0);
+ if(!Number.isFinite(date.getTime()))return false;
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(activeOrderRange==="today")return date>=start;
+ const days=Number(activeOrderRange)||30;const cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-days);cutoff.setHours(0,0,0,0);return date>=cutoff;
+}
 function renderOrders(){
  const box=document.getElementById("orders"),data=allAdminOrders||[];
- const counts={All:data.length,Pending:0,Accepted:0,Preparing:0,"Out for Delivery":0,Delivered:0,Cancelled:0};
- data.forEach(o=>{const st=String(o.status||"Pending").toLowerCase();const key=Object.keys(counts).find(k=>k.toLowerCase()===st);if(key)counts[key]++;});
+ const periodData=data.filter(orderInSelectedRange);
+ const counts={All:periodData.length,Pending:0,Accepted:0,Preparing:0,"Out for Delivery":0,Delivered:0,Cancelled:0};
+ periodData.forEach(o=>{const st=String(o.status||"Pending").toLowerCase();const key=Object.keys(counts).find(k=>k.toLowerCase()===st);if(key)counts[key]++;});
  document.getElementById("countAll").textContent=counts.All;
  document.getElementById("countPending").textContent=counts.Pending;
  document.getElementById("countAccepted").textContent=counts.Accepted;
@@ -684,11 +743,19 @@ function renderOrders(){
  document.getElementById("countOut").textContent=counts["Out for Delivery"];
  document.getElementById("countDelivered").textContent=counts.Delivered;
  document.getElementById("countCancelled").textContent=counts.Cancelled;
- const filtered=activeOrderFilter==="All"?data:data.filter(o=>String(o.status||"Pending").toLowerCase()===activeOrderFilter.toLowerCase());
+ const itemCount=periodData.reduce((sum,o)=>sum+(o.order_items||[]).reduce((n,i)=>n+Number(i.quantity||0),0),0);
+ const revenue=periodData.reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+ document.getElementById("statOrders").textContent=periodData.length;
+ document.getElementById("statItems").textContent=itemCount;
+ document.getElementById("statAverage").textContent="₹"+(periodData.length?Math.round(revenue/periodData.length):0).toLocaleString("en-IN");
+ document.getElementById("statRevenue").textContent="₹"+Math.round(revenue).toLocaleString("en-IN");
+ const searched=periodData.filter(o=>{if(!orderSearchText)return true;return [o.id,o.customer_name,o.phone,o.address].some(v=>String(v||"").toLowerCase().includes(orderSearchText));});
+ const filtered=activeOrderFilter==="All"?searched:searched.filter(o=>String(o.status||"Pending").toLowerCase()===activeOrderFilter.toLowerCase());
  box.innerHTML=filtered.map(o=>{
   const current=String(o.status||"Pending").toLowerCase();
-  return `<div class="admincard"><h3>Order #${safe(o.id)}</h3><p><b>${safe(o.customer_name)}</b></p><p>Phone: ${safe(o.phone)}</p><p>Address: ${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<h3>Total: ₹${safe(o.total_amount)}</h3><p>Status: <b>${safe(o.status||"Pending")}</b></p><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(st=>`<option value="${st}" ${current===st.toLowerCase()?"selected":""}>${st}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"\'")}')">Update Status</button></div>`;
- }).join("")||`<div class="empty">${activeOrderFilter==="All"?"अभी कोई ऑर्डर नहीं है।":"इस कैटेगरी में अभी कोई ऑर्डर नहीं है।"}</div>`;
+  const when=o.created_at?new Date(o.created_at).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  return `<div class="admincard"><div class="order-card-head"><h3>Order #${safe(o.id)}</h3><span class="order-date">${safe(when)}</span></div><p><b>${safe(o.customer_name)}</b> · ${safe(o.phone)}</p><p>${safe(o.address)}</p>${(o.order_items||[]).map(i=>`<div class="orderitem">${safe(i.item_name)} × ${Number(i.quantity)} — ₹${Number(i.price)*Number(i.quantity)}</div>`).join("")}<div class="order-card-head"><h3>Total: ₹${Number(o.total_amount||0).toLocaleString("en-IN")}</h3><span class="order-status-pill">${safe(o.status||"Pending")}</span></div><select class="statusselect" id="status${safe(o.id)}">${["Pending","Accepted","Preparing","Out for Delivery","Delivered","Cancelled"].map(st=>`<option value="${st}" ${current===st.toLowerCase()?"selected":""}>${st}</option>`).join("")}</select><button class="primary" id="update${safe(o.id)}" onclick="updateStatus('${String(o.id).replace(/'/g,"\'")}')">Update Status</button></div>`;
+ }).join("")||`<div class="empty">${orderSearchText?"कोई matching order नहीं मिला।":activeOrderFilter==="All"?"इस तारीख में अभी कोई ऑर्डर नहीं है।":"इस कैटेगरी में अभी कोई ऑर्डर नहीं है।"}</div>`;
 }
 async function loadOrderMode(){
  const textEl=document.getElementById("orderModeText"),button=document.getElementById("orderModeButton");
