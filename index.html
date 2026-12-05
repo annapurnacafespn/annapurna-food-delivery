@@ -742,18 +742,13 @@ async function confirmAndPlaceOrder(){
   document.getElementById("orderConfirmOverlay").classList.remove("show");pendingOrderSnapshot=null;
   cart=[];deliveryDistanceKm=null;deliveryCharge=10;updateCart();
   message.style.color="green";
-  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Grand Total: ₹${safe(total.toFixed(2))}</p><p>ऑर्डर Admin Dashboard में सेव हो गया है। WhatsApp में Send दबाकर कैफे को भी भेजें।</p><button class="primary" type="button" onclick="sendOrderWhatsApp()">📲 WhatsApp पर ऑर्डर भेजें</button>`;
+  message.innerHTML=`<h3>🎉 आपका ऑर्डर सफलतापूर्वक मिल गया!</h3><p>Order ID: <b>#${safe(orderId)}</b></p><p>Grand Total: ₹${safe(total.toFixed(2))}</p><p>ऑर्डर Admin Dashboard में सेव हो गया है। WhatsApp में ऑर्डर मैसेज खुल गया है। कृपया WhatsApp में एक बार <b>Send</b> दबाएँ।</p><p class="deliverynote">इस ऑर्डर के लिए वेबसाइट पर दोबारा भेजने वाला बटन नहीं दिखेगा।</p>`;
   document.getElementById("trackOrderId").value=String(orderId);document.getElementById("trackPhone").value=snap.phone;
   document.getElementById("trackingSection").scrollIntoView({behavior:"smooth"});await trackOrder();
   const waUrl="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
   if(waWindow&&!waWindow.closed){waWindow.location.href=waUrl;}else{window.location.href=waUrl;}
  }catch(e){if(waWindow&&!waWindow.closed)waWindow.close();message.textContent="Order Error: "+e.message;message.style.color="red";}
  finally{yes.disabled=false;no.disabled=false;yes.textContent="YES – CONFIRM ORDER";}
-}
-function sendOrderWhatsApp(){
- if(!pendingWhatsAppMessage){alert("ऑर्डर का WhatsApp मैसेज तैयार नहीं है।");return;}
- const url="https://wa.me/"+CAFE_WHATSAPP+"?text="+encodeURIComponent(pendingWhatsAppMessage);
- window.open(url,"_blank");
 }
 
 let trackingTimer=null;
