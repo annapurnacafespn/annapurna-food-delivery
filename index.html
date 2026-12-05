@@ -366,6 +366,33 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel .order-stat b{font-size:16px}
 }
 
+
+/* Menu Management: collapsed behind a button; compact four-item grid */
+#adminPanel .menu-open-toggle{width:100%;border:0;border-radius:11px;padding:11px 14px;margin:7px 0;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:850;font-size:14px;box-shadow:0 4px 12px #e2374422}
+#adminPanel #menuManagement[hidden]{display:none!important}
+#adminPanel #menuManagement{scroll-margin-top:76px}
+#adminPanel .menu-admin-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+#adminPanel .menu-admin-row{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:7px;gap:5px;border:1px solid #eee;border-radius:10px;background:#fff}
+#adminPanel .menu-admin-photo{width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:8px;background:#fff0e8;display:grid;place-items:center}
+#adminPanel .menu-admin-photo img{width:100%;height:100%;object-fit:cover;display:block}
+#adminPanel .menu-admin-placeholder{font-size:27px}
+#adminPanel .menu-admin-info{min-width:0;overflow-wrap:anywhere}
+#adminPanel .menu-admin-info b{display:block;font-size:12px;line-height:1.25}
+#adminPanel .menu-admin-info small{display:block;font-size:10px;line-height:1.25;margin-top:3px;color:#777}
+#adminPanel .menu-admin-info .is-visible{color:#16834a}
+#adminPanel .menu-admin-info .is-hidden{color:#b42318}
+#adminPanel .menu-admin-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;justify-content:stretch}
+#adminPanel .menu-admin-actions button{min-width:0;padding:5px 2px;font-size:10px;border-radius:6px;white-space:nowrap}
+@media(max-width:620px){
+ #adminPanel .menu-admin-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #adminPanel .menu-admin-row{padding:4px;gap:4px}
+ #adminPanel .menu-admin-info b{font-size:10px}
+ #adminPanel .menu-admin-info small{font-size:9px}
+ #adminPanel .menu-admin-actions{grid-template-columns:1fr 1fr;gap:3px}
+ #adminPanel .menu-admin-actions .menu-toggle{grid-column:1/-1}
+ #adminPanel .menu-admin-actions button{font-size:9px;padding:4px 1px}
+}
+
 </style>
 </head>
 <body>
@@ -480,7 +507,8 @@ footer p{font-size:12px;margin:4px 0}
    <button class="primary" onclick="adminLogout()">Logout</button>
   </div>
   <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Notifications</button>
-  <section class="menu-admin" id="menuManagement">
+  <button class="menu-open-toggle" id="menuOpenToggle" type="button" aria-expanded="false" aria-controls="menuManagement" onclick="toggleMenuManagement()">🍽️ Open Menu Management</button>
+  <section class="menu-admin" id="menuManagement" hidden>
    <h3>🍽️ Menu Management</h3>
    <p class="deliverynote">यहाँ से ग्राहक की वेबसाइट का मेन्यू जोड़ें, बदलें या हटाएँ।</p>
    <form id="menuItemForm" class="menu-form" onsubmit="saveMenuItem(event)">
@@ -682,6 +710,13 @@ async function adminLogin(){
  document.getElementById("loginBox").style.display="none";document.getElementById("dashboard").style.display="block";
  await Promise.all([loadOrders(),loadAdminMenu(),loadOrderMode()]);subscribeToLiveOrders();
 }
+function toggleMenuManagement(){
+ const section=document.getElementById("menuManagement"),button=document.getElementById("menuOpenToggle");
+ if(!section||!button)return;
+ const opening=section.hidden;section.hidden=!opening;button.setAttribute("aria-expanded",String(opening));
+ button.textContent=opening?"✖ Close Menu Management":"🍽️ Open Menu Management";
+ if(opening)section.scrollIntoView({behavior:"smooth",block:"start"});
+}
 async function loadAdminMenu(){
  const box=document.getElementById("adminMenuList");if(!box)return;box.textContent="Loading menu...";
  const {data,error}=await db.from("menu_items").select("id,name,price,image_url,is_available,category").order("id");
@@ -690,8 +725,8 @@ async function loadAdminMenu(){
 function renderAdminMenu(items){
  const box=document.getElementById("adminMenuList");window.adminMenuItems=items;
  if(!items.length){box.innerHTML='<div class="empty">अभी कोई Menu Item नहीं है। ऊपर से नया आइटम जोड़ें।</div>';return;}
- box.innerHTML=items.map(p=>{const photo=String(p.image_url||"");const image=photo.startsWith("https://")?`<img src="${safe(photo)}" alt="${safe(p.name)}" onerror="this.style.visibility='hidden'">`:'<div style="width:64px;height:64px;display:grid;place-items:center;background:#fff0e8;border-radius:9px;font-size:28px">🍽️</div>';
- return `<article class="menu-admin-row">${image}<div><b>${safe(p.name)}</b><small>₹${Number(p.price)} · ${safe(p.category||"Uncategorized")} · ${p.is_available?"Available":"Hidden"}</small></div><div class="menu-admin-actions"><button class="menu-edit" type="button" onclick="editMenuItem(${Number(p.id)})">✏️ Edit</button><button class="menu-toggle" type="button" onclick="toggleMenuAvailability(${Number(p.id)},${!p.is_available})">${p.is_available?"Hide":"Show"}</button><button class="menu-delete" type="button" onclick="deleteMenuItem(${Number(p.id)})">Delete</button></div></article>`;}).join("");
+ box.innerHTML=items.map(p=>{const photo=String(p.image_url||"");const image=photo.startsWith("https://")?`<img src="${safe(photo)}" alt="${safe(p.name)}" onerror="this.style.visibility='hidden'">`:'<div class="menu-admin-placeholder">🍽️</div>';
+ return `<article class="menu-admin-row"><div class="menu-admin-photo">${image}</div><div class="menu-admin-info"><b>${safe(p.name)}</b><small>₹${Number(p.price)} · ${safe(p.category||"Uncategorized")}</small><small class="menu-availability ${p.is_available?"is-visible":"is-hidden"}">${p.is_available?"● Available":"● Hidden"}</small></div><div class="menu-admin-actions"><button class="menu-edit" type="button" aria-label="Edit ${safe(p.name)}" onclick="editMenuItem(${Number(p.id)})">✏️</button><button class="menu-toggle" type="button" aria-label="${p.is_available?"Hide":"Show"} ${safe(p.name)}" onclick="toggleMenuAvailability(${Number(p.id)},${!p.is_available})">${p.is_available?"Hide":"Show"}</button><button class="menu-delete" type="button" aria-label="Delete ${safe(p.name)}" onclick="deleteMenuItem(${Number(p.id)})">🗑</button></div></article>`;}).join("");
 }
 function menuMessage(message,isError=false){const el=document.getElementById("menuAdminMessage");el.textContent=message;el.style.color=isError?"#b42318":"#16834a";}
 function resetMenuForm(){document.getElementById("menuItemForm").reset();document.getElementById("menuItemId").value="";document.getElementById("menuItemAvailable").checked=true;document.getElementById("menuSaveButton").textContent="➕ Add Menu Item";document.getElementById("menuCancelButton").style.display="none";}
