@@ -393,6 +393,21 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel .menu-admin-actions button{font-size:9px;padding:4px 1px}
 }
 
+
+/* FIX: confirmation is a modal and must stay hidden until a valid non-empty cart is confirmed */
+.confirm-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(20,12,10,.62);padding:18px;align-items:center;justify-content:center;overflow-y:auto}
+.confirm-overlay.show{display:flex!important}
+.confirm-box{width:min(100%,520px);max-height:90vh;overflow-y:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.28)}
+.confirm-box h2{margin:0 0 10px;font-size:21px}
+.confirm-note{color:#666;font-size:13px;line-height:1.5;margin:8px 0}
+.confirm-items{margin:12px 0;border-top:1px solid #eee;border-bottom:1px solid #eee;padding:6px 0}
+.confirm-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0}
+.confirm-total{font-size:18px;font-weight:900;border-top:1px dashed #ddd;margin-top:6px;padding-top:12px}
+.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.confirm-actions button{min-height:46px;border:0;border-radius:11px;font-weight:850}
+.cancel-confirm{background:#eee;color:#333}
+#adminPanel[hidden]{display:none!important}
+
 </style>
 </head>
 <body>
@@ -476,7 +491,7 @@ footer p{font-size:12px;margin:4px 0}
 </div>
 <button class="floating" onclick="goCart()">🛒 View Cart • ₹<span id="floatingTotal">0</span></button>
 
-<section id="adminPanel" class="container">
+<section id="adminPanel" class="container" hidden>
  <h2>🔐 Annapurna Cafe Admin</h2>
  <div id="loginBox" class="admincard">
   <h3>Admin Login</h3>
@@ -648,7 +663,9 @@ async function calculateDelivery(position){
  updateCart();return {distanceKm:deliveryDistanceKm,charge:deliveryCharge};
 }
 function showOrderConfirmation(name,phone,address){
+ if(!Array.isArray(cart)||cart.length===0){const m=document.getElementById("message");m.textContent="आपका Cart खाली है। पहले Menu से सामान जोड़ें।";m.style.color="red";return false;}
  const subtotal=cart.reduce((sum,x)=>sum+x.price*x.quantity,0);
+ if(!Number.isFinite(subtotal)||subtotal<=0){const m=document.getElementById("message");m.textContent="Cart का कुल मूल्य सही नहीं है। कृपया सामान दोबारा चुनें।";m.style.color="red";return false;}
  const total=Math.round((subtotal+deliveryCharge)*100)/100;
  pendingOrderSnapshot={name,phone,address,items:cart.map(x=>({...x})),subtotal,total,distanceKm:deliveryDistanceKm,charge:deliveryCharge};
  document.getElementById("confirmCustomerDetails").innerHTML=`<b>नाम:</b> ${safe(name)} &nbsp; <b>मोबाइल:</b> ${safe(phone)}<br><b>पता:</b> ${safe(address)}<br><b>PIN:</b> ${DELIVERY_PIN}`;
@@ -658,6 +675,7 @@ function showOrderConfirmation(name,phone,address){
  document.getElementById("confirmDistance").textContent=`(${deliveryDistanceKm.toFixed(2)} KM सड़क दूरी)`;
  document.getElementById("confirmGrandTotal").textContent=total.toFixed(2);
  document.getElementById("orderConfirmOverlay").classList.add("show");
+ return true;
 }
 function cancelOrderConfirmation(){
  document.getElementById("orderConfirmOverlay").classList.remove("show");pendingOrderSnapshot=null;
@@ -681,7 +699,7 @@ async function placeOrder(){
  finally{button.disabled=false;button.textContent="PLACE ORDER";}
 }
 async function confirmAndPlaceOrder(){
- if(!pendingOrderSnapshot)return;
+ if(!pendingOrderSnapshot||!pendingOrderSnapshot.items||pendingOrderSnapshot.items.length===0||!cart.length){cancelOrderConfirmation();alert("आपका Cart खाली है। पहले सामान चुनें।");return;}
  const snap=pendingOrderSnapshot,yes=document.getElementById("yesConfirmButton"),no=document.getElementById("cancelConfirmButton"),message=document.getElementById("message");
  yes.disabled=true;no.disabled=true;yes.textContent="PLACING ORDER...";
  // Open a tab synchronously from the user's YES tap; it will be redirected to WhatsApp after DB success.
@@ -781,8 +799,8 @@ async function refreshTracking(){
  if(!error&&data?.order)renderTracking(data);
 }
 
-function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").style.display="block";}
-function showCustomer(){document.getElementById("customerPanel").style.display="block";document.querySelector(".floating").style.display="";document.getElementById("adminPanel").style.display="none";}
+function showAdmin(){document.getElementById("customerPanel").style.display="none";document.querySelector(".floating").style.display="none";document.getElementById("adminPanel").hidden=false;document.getElementById("adminPanel").style.display="block";}
+function showCustomer(){document.getElementById("customerPanel").style.display="block";document.querySelector(".floating").style.display="";document.getElementById("adminPanel").style.display="none";document.getElementById("adminPanel").hidden=true;document.getElementById("orderConfirmOverlay").classList.remove("show");}
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin")showAdmin();else showCustomer();});
 
 async function adminLogin(){
@@ -948,7 +966,8 @@ async function adminLogout(){
  if(ordersChannel){await db.removeChannel(ordersChannel);ordersChannel=null;}
  await db.auth.signOut();location.hash="";location.reload();
 }
-if(location.hash==="#admin")showAdmin();
+if(location.hash==="#admin")showAdmin();else showCustomer();
+document.getElementById("orderConfirmOverlay").classList.remove("show");
 loadMenu();updateCart();
 
 // Register service worker for installable mobile app support.
