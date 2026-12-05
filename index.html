@@ -131,6 +131,91 @@ footer a{color:#ffd5ca}
  #menu .cardqty{gap:7px;padding:4px 6px}
 }
 @media(max-width:360px){#menu .foodimage{width:82px;min-width:82px;height:96px;flex-basis:82px}#menu .foodinfo{padding:8px 9px}}
+
+/* FULL CUSTOMER SITE: remove excess whitespace while keeping controls comfortable */
+#customerPanel .container{padding:10px 16px 14px}
+header .nav{padding:7px 16px;gap:9px}
+#customerPanel .hero{padding:22px 25px;margin:9px 0 12px;border-radius:17px;box-shadow:0 4px 14px rgba(40,20,10,.06)}
+#customerPanel .hero h1{font-size:clamp(23px,3.2vw,32px);margin:0 0 6px;line-height:1.15}
+#customerPanel .hero p{font-size:13px;margin:0 0 9px}
+#customerPanel .hero:after{font-size:76px;right:4%;top:3%}
+#customerPanel .searchbox{max-width:560px;border-radius:10px;padding:0 10px}
+#customerPanel .searchbox input{padding:10px 8px}
+#customerPanel .sectiontitle{font-size:18px;margin:10px 0 5px}
+#customerPanel .category-heading{font-size:16px;margin:9px 0 4px}
+#customerPanel .categories{gap:7px;padding:2px 0 6px}
+#customerPanel .cat{min-width:74px;padding:6px 9px;border-radius:10px;font-size:11px}
+#customerPanel .cat .emoji{font-size:18px;margin-bottom:2px}
+#customerPanel #menu.grid{gap:7px}
+#customerPanel #menu .foodcard{border-radius:11px;box-shadow:0 2px 8px rgba(40,20,10,.045)}
+#customerPanel #menu .foodimage{width:92px;min-width:92px;height:92px;flex-basis:92px;font-size:32px}
+#customerPanel #menu .foodinfo{padding:8px 10px}
+#customerPanel #menu .foodinfo h3{font-size:14px;margin:0 0 3px;line-height:1.2}
+#customerPanel #menu .foodinfo p{font-size:11px;margin:0 0 4px}
+#customerPanel #menu .price{font-size:15px}
+#customerPanel #menu .addbutton{padding:6px 11px}
+#customerPanel #menu .cardqty{gap:5px;padding:3px 5px}
+#customerPanel .tracking-section,#customerPanel .cartsection{border-radius:13px;padding:11px 12px;margin:10px 0;box-shadow:0 2px 9px rgba(40,20,10,.04)}
+#customerPanel .tracking-section h2,#customerPanel .cartsection h2{font-size:17px;line-height:1.25;margin:0 0 5px}
+#customerPanel .tracking-section .deliverynote,#customerPanel .cartsection .deliverynote{font-size:11px;line-height:1.35;margin:3px 0 6px}
+#customerPanel .tracking-section .checkout,#customerPanel .cartsection .checkout{gap:6px;margin-top:5px}
+#customerPanel .tracking-section .field,#customerPanel .cartsection .field{padding:8px 10px;margin:0;font-size:13px;border-radius:8px}
+#customerPanel .tracking-section .primary,#customerPanel .cartsection .primary{padding:10px 12px;font-size:13px}
+#customerPanel .cartsection h3{font-size:15px;margin:8px 0 5px}
+#customerPanel .cartrow{padding:8px 0;gap:7px}
+#customerPanel .qty button{padding:5px 8px}
+#customerPanel .totalrow{font-size:17px;margin-top:6px;padding-top:6px}
+#customerPanel .fixed-pin{padding:9px 10px;border-radius:8px;font-size:12px}
+#customerPanel .empty{padding:14px 10px;font-size:13px}
+#customerPanel #message{margin-top:6px;font-size:13px}
+#customerPanel .tracking-result{margin-top:6px}
+#customerPanel .tracking-step{gap:7px;padding:6px 0}
+#customerPanel .tracking-dot{width:22px;height:22px;flex-basis:22px}
+#customerPanel .track-meta{padding:8px;margin:6px 0}
+footer{padding:14px 12px;margin-top:10px}
+footer img{width:58px;height:58px;margin-bottom:3px}
+footer h2{font-size:17px;margin:4px 0}
+footer p{font-size:12px;margin:4px 0}
+.floating{bottom:10px;padding:10px 19px;font-size:13px}
+@media(max-width:620px){
+ #customerPanel .container{padding:8px 10px 12px}
+ header .nav{padding:6px 11px}
+ #customerPanel .hero{padding:17px 14px;margin:7px 0 9px;border-radius:14px}
+ #customerPanel .hero h1{font-size:22px;max-width:82%;margin-bottom:4px}
+ #customerPanel .hero p{font-size:12px;margin-bottom:7px}
+ #customerPanel .hero:after{font-size:58px;right:1%;top:2%}
+ #customerPanel .searchbox input{padding:8px 7px;font-size:13px}
+ #customerPanel .sectiontitle{font-size:16px;margin:8px 0 4px}
+ #customerPanel .category-heading{font-size:14px;margin:7px 0 3px}
+ #customerPanel .categories{gap:6px;padding:1px 0 5px}
+ #customerPanel .cat{min-width:68px;padding:5px 7px;font-size:10px}
+ #customerPanel .cat .emoji{font-size:16px}
+ #customerPanel #menu.grid{gap:6px}
+ #customerPanel #menu .foodimage{width:78px;min-width:78px;height:82px;flex-basis:78px;font-size:28px}
+ #customerPanel #menu .foodinfo{padding:7px 8px}
+ #customerPanel #menu .foodinfo h3{font-size:13px}
+ #customerPanel #menu .foodinfo p{font-size:10px;margin-bottom:3px}
+ #customerPanel #menu .price{font-size:14px}
+ #customerPanel #menu .addbutton{padding:5px 9px;font-size:12px}
+ #customerPanel .tracking-section,#customerPanel .cartsection{padding:9px 10px;margin:8px 0;border-radius:11px}
+ #customerPanel .tracking-section h2,#customerPanel .cartsection h2{font-size:16px}
+ #customerPanel .cartsection h3{font-size:14px;margin:7px 0 4px}
+ #customerPanel .tracking-section .checkout{grid-template-columns:1fr 1fr}
+ #customerPanel .tracking-section .full{grid-column:1/-1}
+ #customerPanel .cartsection .checkout{grid-template-columns:1fr 1fr}
+ #customerPanel .cartsection .full{grid-column:1/-1}
+ #customerPanel .tracking-section .field,#customerPanel .cartsection .field{padding:8px;font-size:12px}
+ #customerPanel .tracking-section .primary,#customerPanel .cartsection .primary{padding:9px;font-size:12px}
+ footer{padding:12px 10px;margin-top:8px}
+ footer img{width:50px;height:50px}
+}
+@media(max-width:360px){
+ #customerPanel #menu .foodimage{width:70px;min-width:70px;height:78px;flex-basis:70px}
+ #customerPanel #menu .foodinfo{padding:6px 7px}
+ #customerPanel .tracking-section .checkout{grid-template-columns:1fr}
+ #customerPanel .tracking-section .full{grid-column:auto}
+}
+
 </style>
 </head>
 <body>
