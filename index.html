@@ -527,6 +527,10 @@ footer p{font-size:12px;margin:4px 0}
     <article class="order-stat"><span>💰 Total Order Value</span><b id="statRevenue">₹0</b><small>Selected period</small></article>
    </div>
   </section>
+  <div class="admin-actions" style="margin:12px 0;position:sticky;top:72px;z-index:20;background:#fff;padding:8px;border-radius:14px">
+   <button class="primary" onclick="loadOrders()">🔄 Refresh Orders</button>
+   <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Notifications</button>
+  </div>
   <div class="order-tabs" id="orderTabs">
    <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
    <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
@@ -538,10 +542,8 @@ footer p{font-size:12px;margin:4px 0}
   </div>
   <div id="orders"></div>
   <div class="admin-actions">
-   <button class="primary" onclick="loadOrders()">Refresh Orders</button>
    <button class="primary" onclick="adminLogout()">Logout</button>
   </div>
-  <button class="soundbutton" id="soundButton" onclick="enableNotifications()">🔔 Enable Sound & Notifications</button>
   <button class="menu-open-toggle" id="menuOpenToggle" type="button" aria-expanded="false" aria-controls="menuManagement" onclick="toggleMenuManagement()">🍽️ Open Menu Management</button>
   <section class="menu-admin" id="menuManagement" hidden>
    <h3>🍽️ Menu Management</h3>
@@ -932,31 +934,65 @@ async function handleNewOrder(order){
  if(!order||lastSeenOrderIds.has(String(order.id)))return;
  lastSeenOrderIds.add(String(order.id));
  await loadOrders();
- playOrderSound();showBrowserOrderNotification(order);
+ playOrderSound(order);
+ showBrowserOrderNotification(order);
 }
-function playOrderSound(){
+function speakNewOrder(order){
+ if(!notificationEnabled||!("speechSynthesis" in window))return;
+ try{
+  window.speechSynthesis.cancel();
+  const customer=order.customer_name||order.customerName||order.name||"नया ग्राहक";
+  const utterance=new SpeechSynthesisUtterance("नया ग्राहक "+customer+" का ऑर्डर प्राप्त हुआ।");
+  utterance.lang="hi-IN";
+  utterance.rate=0.88;
+  utterance.pitch=1;
+  utterance.volume=1;
+  window.speechSynthesis.speak(utterance);
+ }catch(e){console.log("Voice notification unavailable",e);}
+}
+function playOrderSound(order){
  if(!notificationEnabled)return;
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-  const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
-  osc.connect(gain);gain.connect(ctx.destination);osc.type="sine";osc.frequency.value=880;
-  gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.03);
-  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.55);osc.start();osc.stop(ctx.currentTime+.58);
+  const ctx=new AudioCtx();
+  if(ctx.state==="suspended")ctx.resume();
+  // Three loud, clear alert tones before the spoken customer name.
+  [880,1046,1320].forEach((frequency,index)=>{
+   const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+index*.28;
+   osc.connect(gain);gain.connect(ctx.destination);osc.type="sine";osc.frequency.value=frequency;
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(.85,start+.025);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.23);
+   osc.start(start);osc.stop(start+.24);
+  });
+  setTimeout(()=>speakNewOrder(order||{}),950);
+  setTimeout(()=>ctx.close().catch(()=>{}),1800);
  }catch(e){console.log("Audio notification unavailable",e);}
 }
 function showBrowserOrderNotification(order){
  if(!notificationEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
- const n=new Notification("Annapurna Cafe — New Order!",{body:"Order #"+order.id+" | Customer: "+(order.customer_name||"New customer")+" | Amount: ₹"+(order.total_amount??"Check dashboard"),tag:"annapurna-order-"+order.id});
+ const customer=order.customer_name||order.customerName||order.name||"New customer";
+ const n=new Notification("Annapurna Cafe — नया ऑर्डर!",{body:"ग्राहक "+customer+" का ऑर्डर प्राप्त हुआ। Order #"+order.id,tag:"annapurna-order-"+order.id,requireInteraction:true});
  n.onclick=()=>{window.focus();n.close();};
 }
 async function enableNotifications(){
- notificationEnabled=true;
- if("Notification" in window){
+ try{
+  if(!("Notification" in window)){alert("इस ब्राउज़र में Notifications उपलब्ध नहीं हैं।");return;}
   const permission=await Notification.requestPermission();
-  if(permission!=="granted"){notificationEnabled=false;alert("Browser notification permission allow करें।");return;}
- }
- const b=document.getElementById("soundButton");b.textContent="✓ Sound & Notifications Enabled";b.style.background="#16834a";
- playOrderSound();
+  if(permission!=="granted"){notificationEnabled=false;alert("Chrome में Annapurna Cafe की Notifications को Allow करें।");return;}
+  notificationEnabled=true;
+  localStorage.setItem("annapurnaSoundNotifications","on");
+  const b=document.getElementById("soundButton");
+  if(b){b.textContent="✓ Sound & Voice Notifications ON";b.style.background="#16834a";}
+  // User gesture unlocks audio playback for this browser session.
+  playOrderSound({customer_name:"टेस्ट"});
+ }catch(e){alert("Notification सेटिंग चालू नहीं हो सकी: "+e.message);}
+}
+function restoreNotificationSetting(){
+ const b=document.getElementById("soundButton");
+ const enabled=localStorage.getItem("annapurnaSoundNotifications")==="on"&&("Notification" in window)&&Notification.permission==="granted";
+ notificationEnabled=enabled;
+ if(b&&enabled){b.textContent="✓ Sound & Voice Notifications ON";b.style.background="#16834a";}
 }
 async function updateStatus(id){
  const select=document.getElementById("status"+id),button=document.getElementById("update"+id),status=select.value;
@@ -972,7 +1008,7 @@ async function adminLogout(){
  await db.auth.signOut();location.hash="";location.reload();
 }
 if(location.hash==="#admin")showAdmin();
-loadMenu();updateCart();
+loadMenu();updateCart();restoreNotificationSetting();
 
 // Register service worker for installable mobile app support.
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.log("Service worker registration failed:",err)));}
