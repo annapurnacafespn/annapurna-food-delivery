@@ -410,6 +410,82 @@ footer p{font-size:12px;margin:4px 0}
 
 
 .charge-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px;color:#555}
+
+/* FINAL ADMIN PORTAL COMPACT + RESPONSIVE LAYOUT */
+#adminPanel{width:100%;max-width:980px;margin:0 auto;overflow-x:hidden}
+#adminPanel.container{padding:6px clamp(8px,2vw,16px) 12px}
+#adminPanel h2{font-size:clamp(19px,3vw,23px);line-height:1.2;margin:3px 0 6px}
+#adminPanel h3{font-size:clamp(14px,2vw,18px);line-height:1.2}
+#adminPanel .admincard,#adminPanel .menu-admin{padding:9px;margin:6px 0;border-radius:10px}
+#adminPanel .field{min-height:36px;padding:8px 9px;margin:0 0 4px;font-size:13px}
+#adminPanel .primary,#adminPanel .soundbutton{min-height:38px;padding:8px 10px;font-size:13px;border-radius:9px}
+#adminPanel .admin-dashboard-head{gap:7px;margin:3px 0 5px}
+#adminPanel .admin-dashboard-head h3{font-size:clamp(14px,2.4vw,18px);margin:0 0 2px}
+#adminPanel .admin-dashboard-head .admin-live{font-size:10px;line-height:1.25;margin:2px 0 0}
+#adminPanel .admin-dashboard-head .order-control{padding:5px 6px;gap:5px;border-radius:9px}
+#adminPanel .admin-dashboard-head .order-switch{min-height:34px;padding:6px 8px;font-size:10px}
+#adminPanel .order-overview{margin:3px 0 5px}
+#adminPanel .order-tools{gap:5px;margin:3px 0 5px}
+#adminPanel .order-search{min-height:34px;border-radius:8px}
+#adminPanel .order-search input{padding:7px 0;font-size:12px}
+#adminPanel .order-range{gap:3px}
+#adminPanel .range-btn{padding:6px 8px;font-size:10px}
+#adminPanel .order-stats{gap:5px;margin:5px 0 6px}
+#adminPanel .order-stat{padding:7px;border-radius:8px}
+#adminPanel .order-stat b{font-size:16px;margin:3px 0 1px}
+#adminPanel .order-stat span{font-size:9px}
+#adminPanel .order-stat small{font-size:8px}
+#adminPanel .admin-actions{gap:5px;margin:5px 0}
+#adminPanel .admin-actions[style*="sticky"]{top:4px!important;padding:5px!important;border:1px solid #f0e7e2;box-shadow:0 2px 8px rgba(40,20,10,.07)}
+#adminPanel .admin-actions .primary,#adminPanel .admin-actions .soundbutton{min-height:36px;padding:7px 6px;font-size:11px;margin:0}
+#adminPanel #pushStatus{font-size:10px;line-height:1.25;margin:2px 0!important}
+#adminPanel .order-tabs{gap:4px;padding:2px 0;margin:3px 0 5px}
+#adminPanel .order-tab{padding:6px 8px;font-size:10px;border-radius:8px}
+#adminPanel #orders .admincard{padding:8px;margin:5px 0;border-radius:9px}
+#adminPanel #orders .admincard h3{font-size:13px;margin:1px 0 3px}
+#adminPanel #orders .admincard p{font-size:11px;line-height:1.25;margin:2px 0}
+#adminPanel #orders .orderitem{font-size:11px;padding:3px 0}
+#adminPanel #orders .statusselect{font-size:11px;padding:6px;margin:3px 3px 3px 0}
+#adminPanel #orders .primary{min-height:32px;padding:6px 8px;font-size:11px}
+#adminPanel .menu-open-toggle{padding:9px 11px;margin:5px 0;font-size:12px;border-radius:9px}
+#adminPanel .menu-admin h3{font-size:15px;margin:0 0 3px}
+#adminPanel .menu-admin p{font-size:10px;margin:2px 0 5px}
+#adminPanel .menu-form{gap:5px}
+#adminPanel .menu-form label.field{padding:7px;font-size:11px}
+#adminPanel .menu-form label.full{line-height:1.3}
+#adminPanel .menu-admin-list{gap:5px;margin-top:6px}
+#adminPanel .menu-admin-row{padding:5px;gap:4px;border-radius:8px}
+#adminPanel .menu-admin-info b{font-size:10px;line-height:1.2}
+#adminPanel .menu-admin-info small{font-size:9px}
+#adminPanel .menu-admin-actions{gap:3px}
+#adminPanel .menu-admin-actions button{min-height:27px;padding:4px 2px;font-size:9px}
+#adminPanel .admin-dashboard-head,#adminPanel .order-control,#adminPanel .order-stat,#adminPanel .admincard{min-width:0}
+#adminPanel button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:620px){
+ #adminPanel.container{padding:5px 7px 10px}
+ #adminPanel .admin-dashboard-head{align-items:center}
+ #adminPanel .admin-dashboard-head>div{flex:1 1 40%;}
+ #adminPanel .admin-dashboard-head .order-control{max-width:59%;}
+ #adminPanel .admin-dashboard-head .order-switch{max-width:118px;white-space:normal}
+ #adminPanel .order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminPanel .order-tools{display:flex;flex-direction:column;align-items:stretch}
+ #adminPanel .order-search{width:100%;flex:1 1 auto}
+ #adminPanel .order-range{width:100%}
+ #adminPanel .admin-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminPanel .menu-admin-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #adminPanel .menu-admin-row{min-width:0}
+ #adminPanel .menu-admin-photo{aspect-ratio:1/1}
+ #adminPanel .menu-admin-actions{grid-template-columns:1fr 1fr}
+ #adminPanel .menu-admin-actions .menu-toggle{grid-column:1/-1}
+}
+@media(max-width:380px){
+ #adminPanel .admin-dashboard-head{align-items:flex-start}
+ #adminPanel .admin-dashboard-head .order-control{max-width:57%;flex-direction:column;align-items:stretch}
+ #adminPanel .admin-dashboard-head .order-switch{width:100%;max-width:none}
+ #adminPanel .menu-admin-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminPanel .admin-actions .primary,#adminPanel .admin-actions .soundbutton{font-size:10px}
+}
+
 </style>
 </head>
 <body>
