@@ -275,6 +275,43 @@ footer p{font-size:12px;margin:4px 0}
  #adminPanel #orders .admincard{padding:9px}
 }
 
+
+/* Admin dashboard: prioritize live orders and remove excess whitespace */
+#adminPanel.container{padding:8px 12px 14px;max-width:1000px}
+#adminPanel>h2{margin:3px 0 7px;font-size:23px;line-height:1.2}
+#adminPanel #dashboard>h3{margin:7px 0 4px;font-size:19px;line-height:1.2}
+#adminPanel .admin-live{margin:5px 0 8px;font-size:14px}
+#adminPanel .order-tabs{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;padding:3px 0;margin:4px 0 7px;scrollbar-width:thin}
+#adminPanel .order-tab{flex:0 0 auto;padding:7px 9px;font-size:12px;border-radius:9px}
+#adminPanel #orders{margin:0 0 8px}
+#adminPanel #orders:empty{display:none}
+#adminPanel #orders .admincard{padding:9px 10px;margin:6px 0;border-radius:11px;box-shadow:0 1px 5px rgba(0,0,0,.04)}
+#adminPanel #orders .admincard h3{margin:2px 0 4px;font-size:15px}
+#adminPanel #orders .admincard p{margin:2px 0;line-height:1.3}
+#adminPanel #orders .orderitem{padding:4px 0}
+#adminPanel .order-control{margin:7px 0;padding:9px 10px;gap:8px}
+#adminPanel .admin-actions{gap:6px;margin:6px 0}
+#adminPanel .soundbutton{margin:5px 0 7px;padding:9px 10px}
+#adminPanel .menu-admin{margin:8px 0;padding:10px;border-radius:11px}
+#adminPanel .menu-admin h3{margin:0 0 4px}
+#adminPanel .menu-admin p{margin:3px 0 6px}
+#adminPanel .menu-admin-list{gap:6px;margin-top:7px}
+#adminPanel .menu-admin-row{padding:6px;gap:7px}
+#adminPanel .field{margin:0 0 5px;padding:8px 10px;min-height:38px}
+#adminPanel .admincard{padding:10px;margin:6px 0}
+#adminPanel .deliverynote{margin:2px 0;font-size:12px;line-height:1.3}
+@media(max-width:620px){
+ #adminPanel.container{padding:6px 9px 12px}
+ #adminPanel>h2{font-size:21px;margin:2px 0 5px}
+ #adminPanel #dashboard>h3{font-size:18px;margin:5px 0 3px}
+ #adminPanel .order-tabs{margin:3px 0 5px}
+ #adminPanel .order-tab{padding:6px 8px;font-size:11px}
+ #adminPanel .admin-actions{grid-template-columns:1fr 1fr}
+ #adminPanel .menu-form{gap:5px}
+ #adminPanel .menu-admin-row{grid-template-columns:42px minmax(0,1fr);gap:6px}
+ #adminPanel .menu-admin-row img{width:42px;height:42px}
+}
+
 </style>
 </head>
 <body>
@@ -352,6 +389,17 @@ footer p{font-size:12px;margin:4px 0}
  <div id="dashboard" style="display:none">
   <h3>Orders Dashboard</h3>
   <div id="liveStatus" class="admin-live">🟠 Connecting to live orders...</div>
+  <h3>📦 Orders Dashboard</h3>
+  <div class="order-tabs" id="orderTabs">
+   <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
+   <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
+   <button class="order-tab" data-status="Accepted" onclick="setOrderFilter('Accepted',this)">Confirmed <span class="order-count" id="countAccepted">0</span></button>
+   <button class="order-tab" data-status="Preparing" onclick="setOrderFilter('Preparing',this)">Preparing <span class="order-count" id="countPreparing">0</span></button>
+   <button class="order-tab" data-status="Out for Delivery" onclick="setOrderFilter('Out for Delivery',this)">Out for Delivery <span class="order-count" id="countOut">0</span></button>
+   <button class="order-tab" data-status="Delivered" onclick="setOrderFilter('Delivered',this)">Delivered <span class="order-count" id="countDelivered">0</span></button>
+   <button class="order-tab" data-status="Cancelled" onclick="setOrderFilter('Cancelled',this)">Cancelled <span class="order-count" id="countCancelled">0</span></button>
+  </div>
+  <div id="orders"></div>
   <section class="order-control">
    <div><b>🛎️ Customer Orders</b><div id="orderModeText" class="deliverynote">ऑर्डर लेने की स्थिति जाँची जा रही है...</div></div>
    <button class="order-switch" id="orderModeButton" type="button" onclick="toggleOrderMode()">Loading...</button>
@@ -377,17 +425,7 @@ footer p{font-size:12px;margin:4px 0}
    <div class="admin-actions" style="margin-top:12px"><button class="menu-secondary" type="button" onclick="loadAdminMenu()">↻ Refresh Menu</button></div>
    <div id="adminMenuList" class="menu-admin-list">Menu loading...</div><p id="menuAdminMessage" aria-live="polite"></p>
   </section>
-  <h3>📦 Orders Dashboard</h3>
-  <div class="order-tabs" id="orderTabs">
-   <button class="order-tab active" data-status="All" onclick="setOrderFilter('All',this)">All Orders <span class="order-count" id="countAll">0</span></button>
-   <button class="order-tab" data-status="Pending" onclick="setOrderFilter('Pending',this)">Pending <span class="order-count" id="countPending">0</span></button>
-   <button class="order-tab" data-status="Accepted" onclick="setOrderFilter('Accepted',this)">Confirmed <span class="order-count" id="countAccepted">0</span></button>
-   <button class="order-tab" data-status="Preparing" onclick="setOrderFilter('Preparing',this)">Preparing <span class="order-count" id="countPreparing">0</span></button>
-   <button class="order-tab" data-status="Out for Delivery" onclick="setOrderFilter('Out for Delivery',this)">Out for Delivery <span class="order-count" id="countOut">0</span></button>
-   <button class="order-tab" data-status="Delivered" onclick="setOrderFilter('Delivered',this)">Delivered <span class="order-count" id="countDelivered">0</span></button>
-   <button class="order-tab" data-status="Cancelled" onclick="setOrderFilter('Cancelled',this)">Cancelled <span class="order-count" id="countCancelled">0</span></button>
-  </div>
-  <div id="orders"></div>
+
  </div>
 </section>
 
